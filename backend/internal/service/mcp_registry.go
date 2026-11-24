@@ -76,8 +76,17 @@ func (r MCPRegistry) Disconnect(ctx context.Context, teacherID, id string) (repo
 
 // ValidateToolRefs checks `tool@server` format, connection state and discovery
 // membership before a skill may be saved.
+// BuiltinKnowledgeSearchTool is the only tool reference that does not need an
+// MCP server declaration, because it maps to the in-process retrieval service.
+const BuiltinKnowledgeSearchTool = "knowledge_search"
+
 func (r MCPRegistry) ValidateToolRefs(ctx context.Context, teacherID string, refs []string) error {
 	for _, ref := range refs {
+		// knowledge_search is the built-in retrieval tool: it needs no MCP
+		// server declaration and stays valid for every teacher.
+		if strings.TrimSpace(ref) == BuiltinKnowledgeSearchTool {
+			continue
+		}
 		tool, serverName, ok := splitToolRef(ref)
 		if !ok {
 			return fmt.Errorf("%w: %s 需写成 工具名@服务器名", repository.ErrMCPToolRefInvalid, ref)
@@ -211,6 +220,11 @@ func truncateRunes(value string, limit int) string {
 func (r MCPRegistry) Declarations(ctx context.Context, teacherID string, refs []string) ([]repository.ToolDeclaration, error) {
 	declarations := make([]repository.ToolDeclaration, 0, len(refs))
 	for _, ref := range refs {
+		// knowledge_search is the built-in retrieval tool: it needs no MCP
+		// server declaration and stays valid for every teacher.
+		if strings.TrimSpace(ref) == BuiltinKnowledgeSearchTool {
+			continue
+		}
 		tool, serverName, ok := splitToolRef(ref)
 		if !ok {
 			return nil, repository.ErrMCPToolRefInvalid

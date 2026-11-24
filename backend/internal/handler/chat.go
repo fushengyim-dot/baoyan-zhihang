@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"group-platform/internal/repository"
 	"group-platform/internal/service"
 	"io"
@@ -37,6 +38,10 @@ type chatAccounts interface {
 // WithChat mounts the lesson-5 assistant APIs: teacher prompts and skills,
 // student sessions, and the streaming answer endpoint.
 func WithChat(next http.Handler, accounts chatAccounts, chat service.Chat, assistant repository.AssistantStore, registry *service.MCPRegistry, loggers ...*slog.Logger) http.Handler {
+	var logger *slog.Logger
+	if len(loggers) > 0 {
+		logger = loggers[0]
+	}
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		path := r.URL.Path
 		switch {
@@ -68,11 +73,11 @@ func WithChat(next http.Handler, accounts chatAccounts, chat service.Chat, assis
 			n3JSON(w, http.StatusUnauthorized, "UNAUTHORIZED", nil)
 			return
 		}
-		handleChatRoute(w, r, actor, role, chat, assistant, registry, status)
+		handleChatRoute(w, r, actor, role, chat, assistant, registry, status, logger)
 	})
 }
 
-func handleChatRoute(w http.ResponseWriter, r *http.Request, actor, role string, chat service.Chat, assistant repository.AssistantStore, registry *service.MCPRegistry, status *n3StatusWriter) {
+func handleChatRoute(w http.ResponseWriter, r *http.Request, actor, role string, chat service.Chat, assistant repository.AssistantStore, registry *service.MCPRegistry, status *n3StatusWriter, logger *slog.Logger) {
 	path := r.URL.Path
 	switch {
 	case path == "/api/v1/teacher/assistant/prompt":
@@ -246,7 +251,7 @@ func handleChatRoute(w http.ResponseWriter, r *http.Request, actor, role string,
 				return
 			}
 			if r.Method == http.MethodPost {
-				streamChatAnswer(w, r, actor, parts[0], chat)
+				streamChatAnswer(w, r, actor, parts[0], chat, logger)
 				return
 			}
 			w.Header().Set("Allow", "GET, POST")
@@ -274,7 +279,7 @@ func validSkillInput(name, category, body string) bool {
 	return false
 }
 
-func streamChatAnswer(w http.ResponseWriter, r *http.Request, actor, sessionID string, chat service.Chat) {
+func streamChatAnswer(w http.ResponseWriter, r *http.Request, actor, sessionID string, chat service.Chat, logger *slog.Logger) {
 	var in struct {
 		Question string `json:"question"`
 	}
@@ -303,7 +308,33 @@ func streamChatAnswer(w http.ResponseWriter, r *http.Request, actor, sessionID s
 		flusher.Flush()
 		return nil
 	}
-	err := chat.Answer(r.Context(), actor, sessionID, in.Question, writeEvent)
+	var auditSkill, auditTokens string
+	auditEmit := func(event service.ChatEvent) error {
+		if event.Meta != nil && len(event.Meta.Skills) > 0 {
+			auditSkill = event.Meta.Skills[0]
+		}
+		if event.Done != nil {
+			auditTokens = fmt.Sprintf("%d+%d", event.Done.PromptTokens, event.Done.AnswerTokens)
+		}
+		return writeEvent(event)
+	}
+	err := chat.Answer(r.Context(), actor, sessionID, in.Question, auditEmit)
+	if logger != nil {
+		result := "success"
+		if err != nil {
+			result = "failed"
+		}
+		logger.Info("audit",
+			"module", "audit",
+			"actor", actor,
+			"action", "chat.message",
+			"target", "session",
+			"result", result,
+			"skill", auditSkill,
+			"tokens", auditTokens,
+			"session", sessionID,
+		)
+	}
 	if err == nil {
 		return
 	}
