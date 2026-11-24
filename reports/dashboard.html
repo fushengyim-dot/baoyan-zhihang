@@ -7,11 +7,11 @@
 <div>其他 0 次</div><div class="bar" style="width:2%"></div>
 </section>
 <section><h2>② 错误率（HTTP 5xx / 总请求）</h2>
-<div>本轮 20 VUs × 20s：请求 851.9 req/s，0 错误 → 0.00%</div><div class="bar" style="width:2%;background:#34c759"></div>
+<div>本轮 200 VUs × 10s：请求 2477 req/s（缓存前 1219），0 错误 → 0.00%</div><div class="bar" style="width:2%;background:#34c759"></div>
 <div class="muted">告警阈值：错误率 &gt; 1% 持续 2 分钟 → 触发。</div>
 </section>
 <section><h2>③ 接口 P95 与队列深度</h2>
-<div>知识检索 P95 38.94 ms（目标 &lt; 80 ms）</div><div class="bar" style="width:49%"></div>
+<div>知识检索 P95 189.28 ms（200 VUs；缓存前 315.18 ms；饱和点 400 VUs 378.63 ms）</div><div class="bar" style="width:49%"></div>
 <div>对话 SSE P95 15840 ms（含模型生成，目标 &lt; 20000 ms）</div><div class="bar" style="width:79%;background:#f5a623"></div>
 <div>抽取队列深度 0（无积压）</div><div class="bar" style="width:2%"></div>
 <div class="muted">告警阈值：P95 &gt; 200 ms（检索）/ &gt; 20 s（对话）；队列深度 &gt; 50 → 触发。</div>
