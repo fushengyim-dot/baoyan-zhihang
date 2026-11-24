@@ -13,3 +13,5 @@ jobs:
         run: make check
       - name: 安全门禁
         run: make check-security
+      - name: 构建镜像（编号=提交 SHA，可反查）
+        run: docker build -t course-platform-api:${{ github.sha }} ./backend
