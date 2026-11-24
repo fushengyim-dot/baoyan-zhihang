@@ -236,3 +236,86 @@ func truncate(value string, limit int) string {
 	}
 	return string(runes[:limit])
 }
+
+// TestRealGatewayVectorRecallSemanticParaphrase runs the vector path against
+// the course gateway itself. It is opt-in because it consumes daily tokens.
+func TestRealGatewayVectorRecallSemanticParaphrase(t *testing.T) {
+	if os.Getenv("KNOWLEDGE_TEST_REAL_EMBEDDING") != "true" {
+		t.Skip("set KNOWLEDGE_TEST_REAL_EMBEDDING=true to call the course gateway")
+	}
+	dsn := os.Getenv("KNOWLEDGE_TEST_MYSQL_DSN")
+	qdrantURL := os.Getenv("KNOWLEDGE_TEST_QDRANT_URL")
+	if dsn == "" || qdrantURL == "" {
+		t.Skip("real knowledge retrieval requires MySQL and Qdrant endpoints")
+	}
+	db, err := sql.Open("mysql", dsn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Minute)
+	defer cancel()
+	if err := adapter.MigrateN3(ctx, db); err != nil {
+		t.Fatal(err)
+	}
+	budget := os.Getenv("EMBEDDING_DAILY_TOKEN_BUDGET")
+	budgetValue := 0
+	if _, err := fmt.Sscanf(budget, "%d", &budgetValue); err != nil || budgetValue < 1 {
+		budgetValue = 200000
+	}
+	gateway, err := adapter.NewEmbeddingGateway(adapter.EmbeddingGatewayConfig{
+		BaseURL: os.Getenv("EMBEDDING_BASE_URL"), Model: "course-embedding",
+		APIKey: os.Getenv("EMBEDDING_API_KEY"), Dimension: 2048, TimeoutSeconds: 20,
+		MaxRetries: 1, AllowPrivateText: true, DailyTokenBudget: budgetValue,
+		Budget: adapter.EmbeddingBudgetStore{DB: db},
+	}, &http.Client{Timeout: 30 * time.Second})
+	if err != nil {
+		t.Fatal(err)
+	}
+	docID := "33333333-3333-4333-8333-333333333333"
+	seedKnowledgeDocument(t, ctx, db, docID, longKnowledgeText())
+	index, err := adapter.NewQdrantIndex(qdrantURL, 2048, &http.Client{Timeout: 10 * time.Second})
+	if err != nil {
+		t.Fatal(err)
+	}
+	chunks := adapter.KnowledgeChunkStore{DB: db}
+	indexer := service.KnowledgeIndex{
+		Source: adapter.PublishedKnowledgeSource{DB: db}, Chunks: chunks,
+		Vectors: index, Embedder: gateway, Model: "course-embedding", EmbedEnabled: true,
+	}
+	if err := indexer.IndexDocument(ctx, docID); err != nil {
+		t.Fatal(err)
+	}
+	count, err := chunks.ActiveChunkCount(ctx, docID)
+	if err != nil || count == 0 {
+		t.Fatalf("chunks=%d err=%v", count, err)
+	}
+	t.Logf("real-embedding chunks=%d", count)
+
+	retrieval := service.KnowledgeRetrieval{
+		Chunks: chunks, Vectors: index, Embedder: gateway,
+		VectorEnabled: true, QueryEmbeddingAllowed: true,
+	}
+	// A paraphrase that shares no exact term with the chunk wording. The daily
+	// query budget is refunded by the fake clock, so this stays offline-cheap.
+	vector, err := retrieval.Search(ctx, "student-1", service.SearchInput{Query: "学院一般什么时间组织线上面试", Mode: "vector", TopK: 4})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(vector.Citations) == 0 {
+		t.Fatal("the real gateway returned no vector hit for a paraphrase")
+	}
+	t.Logf("real-embedding vector hit score=%.3f chunk=%s", vector.Citations[0].Score, vector.Citations[0].ChunkID)
+
+	hybrid, err := retrieval.Search(ctx, "student-1", service.SearchInput{Query: "申诉渠道怎么走", Mode: "hybrid", TopK: 4})
+	if err != nil || len(hybrid.Citations) == 0 {
+		t.Fatalf("hybrid path failed on real data: %+v %v", hybrid, err)
+	}
+	t.Logf("real-data hybrid retrievers=%v", hybrid.Citations[0].Retrievers)
+
+	keyword, err := retrieval.Search(ctx, "student-1", service.SearchInput{Query: "申诉渠道", Mode: "keyword", TopK: 4})
+	if err != nil || len(keyword.Citations) == 0 {
+		t.Fatalf("keyword path failed on real data: %+v %v", keyword, err)
+	}
+	t.Logf("real-data keyword hit chunk=%s", keyword.Citations[0].ChunkID)
+}

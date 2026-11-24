@@ -58,21 +58,56 @@ PASS
 go build ./...                  PASS
 go vet ./...                    PASS
 go test ./...                   PASS（含新增 service/handler/adapter 用例）
-npm test                        PASS（46 条前端用例）
+npm test                        PASS（50 条前端用例）
 npm run build                   PASS
 openspec validate --all --strict PASS（21/21）
 python3 scripts/run_course_acceptance.py → 自动检查全部 PASSED，整体仍 INCOMPLETE（待人工/容器项）
 ```
 
+## 真实课程网关回归
+
+密钥只写入本地 `.env`（`chmod 600`，被 `.gitignore` 覆盖），没有进入仓库、日志或提交。实测结论：
+
+```
+POST /v1/embeddings  HTTP 200  model=course-embedding  dim=2048  usage.prompt_tokens=25
+KNOWLEDGE_TEST_REAL_EMBEDDING=true go test -run TestRealGatewayVectorRecallSemanticParaphrase
+  real-embedding chunks=2
+  real-embedding vector hit score=0.447（问句“学院一般什么时间组织线上面试”，片段正文没有同词）
+  real-data hybrid retrievers=[keyword]
+  real-data keyword hit（问句“申诉渠道”）
+  PASS
+```
+
+同一次回归暴露并修掉一个真实缺陷：网关对中文短问句返回的 `usage.prompt_tokens` 会略大于 UTF-8 字节数（“申诉渠道怎么走”21 字节 / 22 tokens），而预算预留按字节数估算，导致合法响应被判成 `embedding response usage is invalid`。现改为按 `2×字符数+8` 与 `字节数+8` 取大值预留，并补 `TestEmbeddingGatewayAcceptsTokenCountAboveByteLength` 回归。
+
+阈值 0.35 下的真实分数分布（同一份招生材料，2 个切片）：
+
+| 检索问句 | 最佳分数 | 是否达到 0.35 |
+| --- | --- | --- |
+| 学院一般什么时间组织线上面试 | 0.446 | 是 |
+| 成绩排名要求前百分之多少 | 0.418 | 是 |
+| 申诉渠道与材料复核流程 | 0.519 | 是 |
+| 九月组织线上面试的具体时间 | 0.340 | 否 |
+| 面试大概什么时候进行 | 0.270 | 否 |
+
+说明：`course-embedding` 对措辞较远的改写打分偏低，0.35 阈值会挡掉一部分远距离改写，这正是混合检索存在的意义——关键词仍能命中“面试”“申诉”这类词面线索。本轮不调整阈值，因为 0.35 是课程硬性判据。
+
+## 学生检索页与告知文案
+
+新增 `/knowledge`「可追溯资料检索」页（`frontend/src/KnowledgeSearch.mjs`）：默认混合模式，可切关键词/语义；问句上限 200 字、返回条数 1–20（默认 4）；结果按 `ordinal` 编号、带标题/小节/片段序号/分数/来源检索器，并可点开 `/api/v1/knowledge/chunks/{id}` 核对原文；`VECTOR_DISABLED` 提示切关键词、503 提示“没有生成替代分数”，两种情况都不渲染结果列表。
+
+页面告知文案（用户已确认允许问句外发后落地）：
+
+> 语义或混合检索时，你输入的检索问句会发送到课程提供的向量服务换算成向量；问句原文不落库、不写操作记录，也不会连同你的档案内容一起发送。只想在本机检索时请切换到关键词模式。
+
 ## 尚未通过
 
-- 真实课程网关的语义改写命中：本轮只用本机替身证明链路与维度，未用密钥调用 `course-embedding`，未用真实招生材料回归。
-- 学生检索页面的三模式切换尚未接到新接口，当前页面仍走旧词项搜索。
+- 浏览器端到端场景：需要真实 Compose 运行环境，云主机无法跑容器（`CapEff=0`、无 `iptables` 权限、转发开关只读），留待本地 Docker 或 CI。
 - 第5课流式问答与引用编号联动未实现，`docs/` 中暂无引用顺序证据。
 
 ## 复现步骤
 
 1. `mysql -uroot -e "CREATE DATABASE knowledge_test"`，导入 `backend/internal/adapter/migrations/*.sql`（`MigrateN3` 自动执行）。
 2. 启动 Qdrant：`QDRANT__STORAGE__STORAGE_PATH=./storage ./qdrant`。
-3. 启动 2048 维嵌入替身（或配置真实 `EMBEDDING_BASE_URL`，仅允许 `https://ai-gateway.devops.hello1023.com/v1`）。
+3. 启动 2048 维嵌入替身（或配置真实 `EMBEDDING_BASE_URL`，仅允许 `https://ai-gateway.devops.hello1023.com/v1`）；真实回归加 `KNOWLEDGE_TEST_REAL_EMBEDDING=true`。
 4. 运行上面的 `go test` 命令，再用 `cmd/knowledge-reindex` 重建索引。

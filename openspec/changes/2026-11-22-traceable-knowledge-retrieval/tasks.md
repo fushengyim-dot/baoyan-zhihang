@@ -1,7 +1,7 @@
 ## 1. Contract and runtime configuration
 - [x] 1.1 Record the official Lesson 4 acceptance criteria and the user's per-student ownership decision.
 - [x] 1.2 Verify the course gateway's embedding model, vector dimension, endpoint shape, and one synthetic request; keep credentials out of the repository.
-- [ ] 1.3 Resolve which application text may be sent to the external course gateway and finalize the student-facing privacy notice.
+- [x] 1.3 Resolve which application text may be sent to the external course gateway and finalize the student-facing privacy notice.
 - [x] 1.4 Add opt-in backend configuration for the gateway, model, dimension, timeout, retry ceiling, and daily token budget; missing settings must not call externally.
 - [x] 1.5 Add a shared atomic daily token ledger with reservation, commit, release, expiry recovery, and concurrent-budget tests before wiring any embedding call.
 - [x] 1.6 Add the backend embedding adapter and local HTTP substitute tests; do not enable private student text until its policy is approved.

@@ -18,7 +18,10 @@ import (
 	"group-platform/internal/repository"
 )
 
-const maxEmbeddingResponseBytes = 20 << 20
+const (
+	maxEmbeddingResponseBytes = 20 << 20
+	embeddingReserveOverhead  = 8
+)
 
 type EmbeddingGateway struct {
 	baseURL, model, apiKey string
@@ -86,7 +89,13 @@ func (g *EmbeddingGateway) Embed(ctx context.Context, input string, private bool
 	if err != nil {
 		return nil, 0, errors.New("could not prepare embedding request")
 	}
-	reservedTokens := len(input)
+	// Reserve before the call so a runaway client cannot overspend the daily
+	// budget. The unit is tokens, and the course tokenizer emits slightly more
+	// tokens than UTF-8 bytes for very short Chinese queries (one token per
+	// character plus a small prompt overhead), so a pure byte count is not a
+	// safe upper bound. Two tokens per rune plus the request overhead covers
+	// both Chinese and latin input without inflating the ledger.
+	reservedTokens := reserveEmbeddingTokens(input)
 	if reservedTokens > g.dailyTokenBudget {
 		return nil, 0, repository.ErrEmbeddingBudgetExceeded
 	}
@@ -142,6 +151,16 @@ func (g *EmbeddingGateway) Embed(ctx context.Context, input string, private bool
 		return vector, *response.Usage.PromptTokens, nil
 	}
 	return nil, 0, errors.New("embedding gateway request failed")
+}
+
+// reserveEmbeddingTokens upper-bounds the tokens a single request can bill so
+// the reservation can never be smaller than the reported usage.
+func reserveEmbeddingTokens(input string) int {
+	reserved := 2*utf8.RuneCountInString(input) + embeddingReserveOverhead
+	if raw := len(input) + embeddingReserveOverhead; raw > reserved {
+		reserved = raw
+	}
+	return reserved
 }
 
 func embeddingReservationID() (string, error) {

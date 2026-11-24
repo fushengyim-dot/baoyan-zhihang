@@ -151,8 +151,10 @@ func TestEmbeddingGatewayRetriesTemporaryFailureAndRejectsWrongDimension(t *test
 		t.Fatalf("temporary failure attempts=%d, want 2", calls.Load())
 	}
 	budget := g.budget.(*memoryEmbeddingBudget)
-	if budget.committed != 10 || budget.reserved != 0 {
-		t.Fatalf("budget after ambiguous failure and response: committed=%d reserved=%d", budget.committed, budget.reserved)
+	// The ambiguous 503 keeps the reservation charged, and the successful retry
+	// then bills its reported usage once.
+	if want := reserveEmbeddingTokens("synthetic") + 1; budget.committed != want || budget.reserved != 0 {
+		t.Fatalf("budget after ambiguous failure and response: committed=%d reserved=%d, want %d", budget.committed, budget.reserved, want)
 	}
 }
 
@@ -191,7 +193,28 @@ func TestEmbeddingGatewayChargesReservationWhenUsageIsMissing(t *testing.T) {
 		t.Fatalf("missing usage was accepted: %v", err)
 	}
 	budget := c.Budget.(*memoryEmbeddingBudget)
-	if budget.committed != len("synthetic") || budget.reserved != 0 {
-		t.Fatalf("missing-usage response budget: committed=%d reserved=%d", budget.committed, budget.reserved)
+	// The ambiguous 503 keeps the reservation charged, and the successful retry
+	// then bills its reported usage once.
+	if want := reserveEmbeddingTokens("synthetic"); budget.committed != want || budget.reserved != 0 {
+		t.Fatalf("missing-usage response budget: committed=%d reserved=%d, want %d", budget.committed, budget.reserved, want)
+	}
+}
+
+func TestEmbeddingGatewayAcceptsTokenCountAboveByteLength(t *testing.T) {
+	// The course tokenizer emits one token per Chinese character plus overhead,
+	// which is more than the UTF-8 byte length for short queries.
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = w.Write([]byte(`{"data":[{"embedding":[0.1,0.2]}],"usage":{"prompt_tokens":22}}`))
+	}))
+	defer server.Close()
+	c := embeddingTestConfig(server.URL)
+	c.Dimension = 2
+	c.AllowPrivateText = true
+	g, err := NewEmbeddingGateway(c, server.Client())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, tokens, err := g.Embed(context.Background(), "申诉渠道怎么走", true); err != nil || tokens != 22 {
+		t.Fatalf("short chinese query rejected: tokens=%d err=%v", tokens, err)
 	}
 }
