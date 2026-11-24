@@ -3,6 +3,10 @@
 ## 开发入口
 修改前阅读 README.md、openspec/specs/ 中的正式规约、当前 OpenSpec 变更及 docs/standards/README.md 索引及本次涉及的八类工程规范。先更新规约，再实现对应任务。
 
+## 常驻规则（Harness 每次改代码都会读到）
+- `.cursor/rules/00-project.mdc` 起为常驻规则，按 globs 覆盖后端、安全、测试、运维、AI 五类；
+- 与之冲突时以 `docs/standards/` 的判据为准，并同步修正规则文件。
+
 ## 工程约束
 - 依赖方向为 handler → service → repository 接口；adapter 实现接口，cmd 负责组装。
 - 配置从环境变量读取。凭据、本地配置、原始资料和运行数据不得提交，外部服务只能使用显式配置的地址。

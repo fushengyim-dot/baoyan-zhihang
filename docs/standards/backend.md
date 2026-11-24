@@ -1,11 +1,64 @@
-# 后端开发
-handler处理HTTP与参数校验→service处理状态→repository定义探测接口；adapter处理MySQL/Qdrant；cmd组装。service不得导入net/http、database/sql或adapter，handler不得导入驱动/adapter。scripts/check_architecture.py执行检查。
-业务路由/api/v1/小写复数资源；探针例外为/health与/live。读GET；写POST/PUT/PATCH；每个新增写接口必须声明幂等策略与重复提交测试。基础工程无业务写接口。
-统一响应{code,message,data,request_id}。OK=200，INVALID_ARGUMENT=400，UNAUTHORIZED=401，FORBIDDEN=403，NOT_FOUND=404，METHOD_NOT_ALLOWED=405，INTERNAL_ERROR=500，DEPENDENCY_UNAVAILABLE=503。新码先登记。
-所有配置从环境变量读取，缺少/非法立即非零退出；秘密和配置值不输出。参数白名单在handler验证；SQL仅在adapter/repository实现中，以参数绑定，不拼用户输入。
-嵌入网关配置仅在完整设置HTTPS地址、模型、维度、服务端密钥、超时、重试上限与日token预算后启用；默认关闭。密钥不得进入前端、日志或版本库；每日预算必须在持久化共享计数器中执行，单实例内存计数不得作为预算门禁。学生私密文本的外发还需单独明确授权，未授权前不得调用。
-未来事务由service定义边界，事务内不执行外部HTTP；列表稳定排序加唯一键，非法筛选拒绝，不回退全量。发现违规阻断提交并修复。
+# 后端开发规范
 
-隔离记录示例不挂载正式服务：创建及幂等重放均返回201/CREATED，冲突返回409/CONFLICT，读取成功200/OK；其余沿用统一错误码与Envelope。身份由测试注入解析器，空身份拒绝。title按Unicode码点计数，TrimSpace后1—80；键限1—128个ASCII字母、数字、横线或下划线。示例拒绝查询参数；已登记路径不支持的方法405，未登记路径404。每次响应生成请求ID，不回显内部错误。
+## B1 分层与依赖方向
 
-异步教师资料接口按2026-11-16-extraction-worker规约：接收及幂等重放使用202/ACCEPTED，任务读取200/OK；跨模式键冲突409/CONFLICT。202只表示已持久化受理，不表示提取或发布完成。
+`handler → service → repository 接口`；`adapter` 实现接口；`cmd` 组装。
+
+| 编号 | 约束 | 检查方式 |
+| --- | --- | --- |
+| B1.1 | service 不得导入 `net/http`、`database/sql`、`adapter` | `python3 scripts/check_architecture.py` |
+| B1.2 | handler 不得导入驱动或 adapter 实现 | 同上 |
+| B1.3 | 迁移只在 `adapter/migrations` 内，按编号只增 | 目录文件名连续且无删除 |
+
+## B2 接口命名与版本
+
+- 路径 `/api/v1/<资源>`，资源用复数名词；动作用 HTTP 方法表达，禁止 `/doXxx`。
+- 教师专属接口前缀 `/api/v1/teacher/`，学生 `/api/v1/chat/`、`/api/v1/knowledge/`。
+- 新增接口必须同时进 `openapi.go` 与 `apitest/cases/api/v1/...` 同路径目录。
+
+## B3 请求与响应结构
+
+成功：`{"code":"OK","data":{...}}`；失败：`{"code":"<错误码>","data":null,"message":"<可读说明>"}`。
+列表统一 `{"items":[...]}`；分页用 `limit`（默认 20、上限 100），不接受无上限查询。
+
+## B4 错误码清单（唯一来源）
+
+| 码 | HTTP | 含义 |
+| --- | --- | --- |
+| `INVALID_ARGUMENT` | 400 | 参数缺失/类型/范围/格式错误 |
+| `UNAUTHORIZED` | 401 | 无令牌或令牌无效 |
+| `FORBIDDEN` | 403 | 身份不对（学生调教师接口等） |
+| `NOT_FOUND` | 404 | 资源不存在或不属于当前账号（越权一律 404） |
+| `CONFLICT` | 409 | 版本/唯一键冲突 |
+| `VECTOR_DISABLED` | 403 | 向量能力关闭或问句不允许外发 |
+| `DEPENDENCY_UNAVAILABLE` | 503 | MySQL/Qdrant/网关不可达 |
+| `INTERNAL` | 500 | 未预期错误，不返回内部细节 |
+
+判据：同一语义不得出现两个码；`apitest` 断言必须匹配码，不能只看 HTTP 状态。
+
+## B5 参数校验位置
+
+- 语法与类型：handler 解码时校验，失败 `INVALID_ARGUMENT`；
+- 业务规则（上限、格式、引用是否存在）：service 校验；
+- 数据库约束：迁移里写 `CHECK`/唯一键，作为最后一道。
+- 非法筛选必须明确报错，禁止“忽略非法条件返回全量”。
+
+## B6 数据访问与事务
+
+| 编号 | 约束 | 判据 |
+| --- | --- | --- |
+| B6.1 | 事务内不得夹带外部调用（HTTP/网关/向量库） | 代码评审 + 单测注入慢依赖观察事务时长 |
+| B6.2 | 排序必须有唯一兜底键（如 `created_at, id`） | 分页两次请求无重复/漏项 |
+| B6.3 | 并发写用唯一键或行锁保证幂等 | 并发用例只产生一条记录 |
+| B6.4 | 多表写按“先主后从、先约束后数据”顺序 | 迁移评审记录 |
+
+## B7 幂等声明
+
+每个写接口在 Swagger `description` 写明：是否幂等、幂等键是什么、重复提交的结果。
+示例：技能保存按“教师+名称+版本”唯一，重复提交返回同一版本。
+
+## B8 配置外置
+
+- 全部来自环境变量，`config.Load` 启动即校验，缺必填项直接失败退出（不带着空值运行）。
+- 配置键三处一致：`config.go`、`compose.yaml`（api 服务）、`.env.example`。
+- 检查方式：`python3 scripts/check_env_parity.py`（已纳入 `make check`）。
