@@ -18,16 +18,17 @@ type SearchInput struct {
 }
 
 type SearchCitation struct {
-	Ordinal    int      `json:"ordinal"`
-	ChunkID    string   `json:"chunk_id"`
-	DocumentID string   `json:"document_id"`
-	Title      string   `json:"title"`
-	Sequence   int      `json:"sequence"`
-	Excerpt    string   `json:"excerpt"`
-	StartChar  int      `json:"start_char"`
-	EndChar    int      `json:"end_char"`
-	Score      float64  `json:"score"`
-	Retrievers []string `json:"retrievers"`
+	Ordinal     int      `json:"ordinal"`
+	ChunkID     string   `json:"chunk_id"`
+	DocumentID  string   `json:"document_id"`
+	Title       string   `json:"title"`
+	HeadingPath string   `json:"heading_path"`
+	Sequence    int      `json:"sequence"`
+	Excerpt     string   `json:"excerpt"`
+	StartChar   int      `json:"start_char"`
+	EndChar     int      `json:"end_char"`
+	Score       float64  `json:"score"`
+	Retrievers  []string `json:"retrievers"`
 }
 
 type SearchResult struct {
@@ -205,7 +206,7 @@ func toCitations(hits []repository.KnowledgeHit, topK int) []SearchCitation {
 		}
 		citations = append(citations, SearchCitation{
 			Ordinal: i + 1, ChunkID: hit.Chunk.ChunkID, DocumentID: hit.Chunk.DocumentID,
-			Title: hit.Chunk.Title, Sequence: hit.Chunk.Sequence, Excerpt: excerpt,
+			Title: hit.Chunk.Title, HeadingPath: hit.Chunk.HeadingPath, Sequence: hit.Chunk.Sequence, Excerpt: excerpt,
 			StartChar: hit.Chunk.StartChar, EndChar: hit.Chunk.EndChar,
 			Score: hit.Score, Retrievers: hit.Retrievers,
 		})

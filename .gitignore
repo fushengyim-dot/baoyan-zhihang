@@ -21,3 +21,5 @@ uploads/
 backend/Bootstrap.Dockerfile
 __pycache__/
 /.verification/
+
+apitest/report-*.html

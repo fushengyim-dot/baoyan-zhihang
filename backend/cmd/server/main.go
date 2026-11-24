@@ -81,7 +81,7 @@ func run() error {
 	syntheticPublicData := adapter.NewSyntheticPublicInformation()
 	publicInfo := service.PublicInformation{Repository: syntheticPublicData, Now: time.Now}
 	publicInstitutions := service.PublicInstitutionDirectory{Repository: syntheticPublicData}
-	baseHandler := handler.NewWithPublicData(svc, publicInfo, publicInstitutions, logger)
+	baseHandler := handler.WithOpenAPI(handler.NewWithPublicData(svc, publicInfo, publicInstitutions, logger))
 	accountStore := adapter.AccountStore{DB: db}
 	accounts := service.Accounts{Store: accountStore}
 	baseHandler = handler.WithTeacherCatalog(baseHandler, accounts, service.TeacherCatalog{Store: adapter.TeacherCatalogStore{DB: db}})
@@ -119,6 +119,21 @@ func run() error {
 			VectorEnabled: c.EmbeddingEnabled, QueryEmbeddingAllowed: c.EmbeddingPrivateTextEnabled,
 		}
 		baseHandler = handler.WithKnowledgeSearch(baseHandler, accounts, retrieval, chunks, retrieval)
+		if c.ChatEnabled {
+			chatGateway, err := adapter.NewChatGateway(adapter.ChatGatewayConfig{
+				BaseURL: c.ChatBaseURL, Model: c.ChatModel, APIKey: c.ChatAPIKey,
+				Timeout: time.Duration(c.ChatTimeoutSeconds) * time.Second, MaxTokens: c.ChatMaxTokens,
+			})
+			if err != nil {
+				return err
+			}
+			assistant := adapter.AssistantStore{DB: db}
+			chatSvc := service.Chat{
+				Sessions: adapter.ChatStore{DB: db}, Assistant: assistant,
+				Retrieval: retrieval, Gateway: chatGateway, MaxTokens: c.ChatMaxTokens,
+			}
+			baseHandler = handler.WithChat(baseHandler, accounts, chatSvc, assistant, logger)
+		}
 		if c.TeacherSourceDir != "" {
 			pdf, err := adapter.NewTeacherPDF()
 			if err != nil {

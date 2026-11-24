@@ -19,6 +19,9 @@ type Config struct {
 	EmbeddingEnabled, EmbeddingPrivateTextEnabled                                                       bool
 	EmbeddingBaseURL, EmbeddingModel, EmbeddingAPIKey                                                   string
 	EmbeddingDimension, EmbeddingTimeoutSeconds, EmbeddingMaxRetries, EmbeddingDailyTokenBudget         int
+	ChatEnabled                                                                                         bool
+	ChatBaseURL, ChatModel, ChatAPIKey                                                                  string
+	ChatTimeoutSeconds, ChatMaxTokens                                                                   int
 }
 
 func Load(get func(string) string) (Config, error) {
@@ -30,6 +33,9 @@ func Load(get func(string) string) (Config, error) {
 	}
 	c := Config{Version: get(keys[0]), HTTPAddr: get(keys[1]), MySQLHost: get(keys[2]), MySQLPort: get(keys[3]), MySQLDatabase: get(keys[4]), MySQLUser: get(keys[5]), MySQLPassword: get(keys[6]), QdrantURL: get(keys[7]), AppEnv: get("APP_ENV")}
 	if err := loadEmbeddingConfig(&c, get); err != nil {
+		return Config{}, err
+	}
+	if err := loadChatConfig(&c, get); err != nil {
 		return Config{}, err
 	}
 	flag := strings.ToLower(strings.TrimSpace(get("SYNTHETIC_AUTH_ENABLED")))
@@ -156,3 +162,57 @@ func loadEmbeddingConfig(c *Config, get func(string) string) error {
 }
 
 func validPort(s string) bool { n, e := strconv.Atoi(s); return e == nil && n > 0 && n <= 65535 }
+
+// loadChatConfig keeps the chat model optional: without it the assistant
+// endpoints degrade to an explicit unavailable answer instead of guessing.
+func loadChatConfig(c *Config, get func(string) string) error {
+	keys := []string{"CHAT_BASE_URL", "CHAT_MODEL", "CHAT_API_KEY"}
+	configured := false
+	for _, key := range keys {
+		if strings.TrimSpace(get(key)) != "" {
+			configured = true
+		}
+	}
+	c.ChatTimeoutSeconds = 60
+	c.ChatMaxTokens = 1024
+	if !configured {
+		return nil
+	}
+	for _, key := range keys {
+		if strings.TrimSpace(get(key)) == "" {
+			return fmt.Errorf("invalid configuration: %s", key)
+		}
+	}
+	if !strings.HasPrefix(get("CHAT_BASE_URL"), "https://") && get("APP_ENV") != "local" && get("APP_ENV") != "test" {
+		return fmt.Errorf("invalid configuration: CHAT_BASE_URL")
+	}
+	if strings.ContainsAny(get("CHAT_BASE_URL")+get("CHAT_MODEL"), "\r\n") {
+		return fmt.Errorf("invalid configuration: CHAT_BASE_URL")
+	}
+	c.ChatBaseURL = strings.TrimRight(get("CHAT_BASE_URL"), "/")
+	c.ChatModel = get("CHAT_MODEL")
+	c.ChatAPIKey = get("CHAT_API_KEY")
+	for _, char := range c.ChatAPIKey {
+		if char < 0x21 || char > 0x7e {
+			return fmt.Errorf("invalid configuration: CHAT_API_KEY")
+		}
+	}
+	for _, field := range []struct {
+		key string
+		dst *int
+		min int
+		max int
+	}{{"CHAT_TIMEOUT_SECONDS", &c.ChatTimeoutSeconds, 5, 120}, {"CHAT_MAX_TOKENS", &c.ChatMaxTokens, 64, 4096}} {
+		raw := strings.TrimSpace(get(field.key))
+		if raw == "" {
+			continue
+		}
+		n, parseErr := strconv.Atoi(raw)
+		if parseErr != nil || n < field.min || n > field.max {
+			return fmt.Errorf("invalid configuration: %s", field.key)
+		}
+		*field.dst = n
+	}
+	c.ChatEnabled = true
+	return nil
+}
