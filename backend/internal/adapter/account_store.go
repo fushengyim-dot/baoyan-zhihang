@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"strings"
 
 	mysqldriver "github.com/go-sql-driver/mysql"
 	"group-platform/internal/repository"
@@ -46,6 +47,20 @@ func (s AccountStore) createAccount(ctx context.Context, id, username, passwordH
 
 func (s AccountStore) CredentialByUsername(ctx context.Context, username string) (repository.AccountCredential, error) {
 	return s.credential(ctx, `WHERE c.username=?`, username)
+}
+
+// ClassOf returns the account's class code, or an empty string when the account
+// has no class (platform-wide).
+func (s AccountStore) ClassOf(ctx context.Context, accountID string) (string, error) {
+	var code sql.NullString
+	err := s.DB.QueryRowContext(ctx, `SELECT class_code FROM synthetic_accounts WHERE id=?`, accountID).Scan(&code)
+	if err == sql.ErrNoRows {
+		return "", repository.ErrAccountNotFound
+	}
+	if err != nil {
+		return "", err
+	}
+	return strings.TrimSpace(code.String), nil
 }
 
 func (s AccountStore) CredentialByID(ctx context.Context, id string) (repository.AccountCredential, error) {

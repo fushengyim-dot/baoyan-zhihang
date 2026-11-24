@@ -18,12 +18,14 @@ func (s PublishedKnowledgeSource) PublishedDocument(ctx context.Context, documen
 	if strings.TrimSpace(documentID) == "" {
 		return doc, repository.ErrNotFound
 	}
-	err := s.DB.QueryRowContext(ctx, `SELECT d.id, p.version, d.title, r.corrected_text
+	var classCode sql.NullString
+	err := s.DB.QueryRowContext(ctx, `SELECT d.id, p.version, d.title, r.corrected_text, a.class_code
  FROM teacher_document_publication p
  JOIN teacher_source_documents d ON d.id = p.document_id
  JOIN teacher_document_reviews r ON r.document_id = p.document_id
+ LEFT JOIN synthetic_accounts a ON a.id = d.submitted_by
  WHERE p.document_id = ? AND r.status = 'published'`, documentID).
-		Scan(&doc.ID, &doc.Revision, &doc.Title, &doc.Text)
+		Scan(&doc.ID, &doc.Revision, &doc.Title, &doc.Text, &classCode)
 	if errors.Is(err, sql.ErrNoRows) {
 		return repository.KnowledgeDocument{}, repository.ErrNotFound
 	}
@@ -31,6 +33,9 @@ func (s PublishedKnowledgeSource) PublishedDocument(ctx context.Context, documen
 		return repository.KnowledgeDocument{}, err
 	}
 	doc.Scope = repository.ScopePlatform
+	if strings.TrimSpace(classCode.String) != "" {
+		doc.Scope = repository.ScopeClassPrefix + strings.TrimSpace(classCode.String)
+	}
 	return doc, nil
 }
 

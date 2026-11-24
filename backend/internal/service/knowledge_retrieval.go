@@ -40,6 +40,7 @@ type SearchResult struct {
 // authenticated actor's scope is ever searched; the scope never comes from the
 // request body.
 type KnowledgeRetrieval struct {
+	Classes               repository.ClassDirectory
 	Chunks                repository.KnowledgeChunkStore
 	Vectors               repository.KnowledgeVectorStore
 	Embedder              repository.Embedder
@@ -49,11 +50,17 @@ type KnowledgeRetrieval struct {
 	RRFK                  int
 }
 
-func (r KnowledgeRetrieval) Scopes(actor string) []string {
+func (r KnowledgeRetrieval) Scopes(ctx context.Context, actor string) []string {
 	if strings.TrimSpace(actor) == "" {
 		return nil
 	}
-	return []string{repository.ScopePlatform, actor}
+	scopes := []string{repository.ScopePlatform, actor}
+	if r.Classes != nil {
+		if code, err := r.Classes.ClassOf(ctx, actor); err == nil && strings.TrimSpace(code) != "" {
+			scopes = append(scopes, repository.ScopeClassPrefix+strings.TrimSpace(code))
+		}
+	}
+	return scopes
 }
 
 func (r KnowledgeRetrieval) Search(ctx context.Context, actor string, in SearchInput) (SearchResult, error) {
@@ -74,7 +81,7 @@ func (r KnowledgeRetrieval) Search(ctx context.Context, actor string, in SearchI
 	if topK < 1 || topK > MaxSearchResults {
 		return SearchResult{}, ErrKnowledgeInvalid
 	}
-	scopes := r.Scopes(actor)
+	scopes := r.Scopes(ctx, actor)
 	if len(scopes) == 0 {
 		return SearchResult{}, ErrKnowledgeInvalid
 	}

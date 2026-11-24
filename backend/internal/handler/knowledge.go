@@ -23,7 +23,9 @@ type knowledgeChunkReader interface {
 
 // WithKnowledgeSearch exposes the lesson-4 retrieval endpoint. The owner scope
 // always comes from the authenticated session, never from the request body.
-func WithKnowledgeSearch(next http.Handler, accounts service.Accounts, searcher knowledgeSearcher, reader knowledgeChunkReader, scoper interface{ Scopes(string) []string }) http.Handler {
+func WithKnowledgeSearch(next http.Handler, accounts service.Accounts, searcher knowledgeSearcher, reader knowledgeChunkReader, scoper interface {
+	Scopes(context.Context, string) []string
+}) http.Handler {
 	const path = "/api/v1/knowledge/search"
 	const chunkPrefix = "/api/v1/knowledge/chunks/"
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -47,7 +49,7 @@ func WithKnowledgeSearch(next http.Handler, accounts service.Accounts, searcher 
 				n3JSON(w, http.StatusNotFound, "NOT_FOUND", nil)
 				return
 			}
-			chunk, err := reader.ChunkByID(r.Context(), scoper.Scopes(actor), chunkID)
+			chunk, err := reader.ChunkByID(r.Context(), scoper.Scopes(r.Context(), actor), chunkID)
 			if errors.Is(err, repository.ErrNotFound) {
 				n3JSON(w, http.StatusNotFound, "NOT_FOUND", nil)
 				return
