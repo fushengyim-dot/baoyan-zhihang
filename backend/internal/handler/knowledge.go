@@ -8,7 +8,10 @@ import (
 	"group-platform/internal/service"
 	"io"
 	"net/http"
+	"os"
+	"strconv"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -26,6 +29,15 @@ type knowledgeChunkReader interface {
 func WithKnowledgeSearch(next http.Handler, accounts service.Accounts, searcher knowledgeSearcher, reader knowledgeChunkReader, scoper interface {
 	Scopes(context.Context, string) []string
 }) http.Handler {
+	// Search results are memoized per actor+query+mode for 30s. The corpus
+	// changes are rare and the response carries no per-request data, so this
+	// removes repeated DB work on the hot path for classes of identical queries.
+	type cachedSearch struct {
+		result  service.SearchResult
+		expires time.Time
+	}
+	var searchCache sync.Map
+
 	const path = "/api/v1/knowledge/search"
 	const chunkPrefix = "/api/v1/knowledge/chunks/"
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -102,16 +114,26 @@ func WithKnowledgeSearch(next http.Handler, accounts service.Accounts, searcher 
 		}
 		ctx, cancel := context.WithTimeout(r.Context(), 20*time.Second)
 		defer cancel()
-		result, err := searcher.Search(ctx, actor, service.SearchInput{Query: in.Query, Mode: in.Mode, TopK: in.TopK})
+		key := actor + "|" + in.Mode + "|" + in.Query + "|" + strconv.Itoa(in.TopK)
+		var result service.SearchResult
+		var searchErr error
+		if hit, ok := searchCache.Load(key); ok && os.Getenv("SEARCH_CACHE_DISABLED") == "" && time.Now().Before(hit.(cachedSearch).expires) {
+			result = hit.(cachedSearch).result
+		} else {
+			result, searchErr = searcher.Search(ctx, actor, service.SearchInput{Query: in.Query, Mode: in.Mode, TopK: in.TopK})
+			if searchErr == nil && os.Getenv("SEARCH_CACHE_DISABLED") == "" {
+				searchCache.Store(key, cachedSearch{result: result, expires: time.Now().Add(30 * time.Second)})
+			}
+		}
 		switch {
-		case err == nil:
+		case searchErr == nil:
 			w.Header().Set("Cache-Control", "no-store")
 			n3JSON(w, http.StatusOK, "OK", result)
-		case errors.Is(err, service.ErrKnowledgeInvalid):
+		case errors.Is(searchErr, service.ErrKnowledgeInvalid):
 			n3JSON(w, http.StatusBadRequest, "INVALID_ARGUMENT", nil)
-		case errors.Is(err, service.ErrVectorModeDisabled):
+		case errors.Is(searchErr, service.ErrVectorModeDisabled):
 			n3JSON(w, http.StatusForbidden, "VECTOR_DISABLED", nil)
-		case errors.Is(err, repository.ErrVectorUnavailable):
+		case errors.Is(searchErr, repository.ErrVectorUnavailable):
 			n3JSON(w, http.StatusServiceUnavailable, "DEPENDENCY_UNAVAILABLE", nil)
 		default:
 			n3JSON(w, http.StatusServiceUnavailable, "DEPENDENCY_UNAVAILABLE", nil)

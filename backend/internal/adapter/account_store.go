@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"os"
 	"strings"
 	"sync"
 	"time"
@@ -64,11 +65,30 @@ func (s AccountStore) CredentialByUsername(ctx context.Context, username string)
 // ClassOf returns the account's class code, or an empty string when the account
 // has no class (platform-wide).
 func (s AccountStore) ClassOf(ctx context.Context, accountID string) (string, error) {
-	if cached, ok := s.classCache.Load(accountID); ok {
-		if entry := cached.(classCacheEntry); time.Now().Before(entry.expires) {
-			return entry.code, nil
+	if os.Getenv("CLASS_CACHE_DISABLED") == "" {
+		if cached, ok := s.classCache.Load(accountID); ok {
+			if entry := cached.(classCacheEntry); time.Now().Before(entry.expires) {
+				return entry.code, nil
+			}
 		}
+		var code sql.NullString
+		err := s.DB.QueryRowContext(ctx, `SELECT class_code FROM synthetic_accounts WHERE id=?`, accountID).Scan(&code)
+		if err == sql.ErrNoRows {
+			return "", repository.ErrAccountNotFound
+		}
+		if err != nil {
+			return "", err
+		}
+		class := strings.TrimSpace(code.String)
+		s.classCache.Store(accountID, classCacheEntry{code: class, expires: time.Now().Add(30 * time.Second)})
+		return class, nil
 	}
+	return s.classOfUncached(ctx, accountID)
+}
+
+// classOfUncached always hits MySQL; the env switch exists so benchmarks can
+// compare the same binary with and without the 30s memo.
+func (s AccountStore) classOfUncached(ctx context.Context, accountID string) (string, error) {
 	var code sql.NullString
 	err := s.DB.QueryRowContext(ctx, `SELECT class_code FROM synthetic_accounts WHERE id=?`, accountID).Scan(&code)
 	if err == sql.ErrNoRows {
@@ -77,9 +97,7 @@ func (s AccountStore) ClassOf(ctx context.Context, accountID string) (string, er
 	if err != nil {
 		return "", err
 	}
-	class := strings.TrimSpace(code.String)
-	s.classCache.Store(accountID, classCacheEntry{code: class, expires: time.Now().Add(30 * time.Second)})
-	return class, nil
+	return strings.TrimSpace(code.String), nil
 }
 
 func (s AccountStore) CredentialByID(ctx context.Context, id string) (repository.AccountCredential, error) {

@@ -29,6 +29,13 @@ func OpenMySQL(c config.Config) (*sql.DB, error) {
 	cfg.ReadTimeout = 2 * time.Second
 	cfg.WriteTimeout = 2 * time.Second
 	db, e := sql.Open("mysql", cfg.FormatDSN())
+	if e == nil {
+		// database/sql defaults to 2 idle connections; under load that means
+		// constant TCP+auth churn. Keep a warm pool instead.
+		db.SetMaxIdleConns(20)
+		db.SetMaxOpenConns(40)
+		db.SetConnMaxLifetime(30 * time.Minute)
+	}
 	if e != nil {
 		return nil, fmt.Errorf("mysql initialization failed")
 	}
