@@ -115,7 +115,7 @@ func run() error {
 			Embedder: embedder, Model: c.EmbeddingModel, EmbedEnabled: c.EmbeddingEnabled,
 		}
 		retrieval := service.KnowledgeRetrieval{
-			Chunks: chunks, Vectors: vectorIndex, Embedder: embedder,
+			Classes: accountStore, Chunks: chunks, Vectors: vectorIndex, Embedder: embedder,
 			VectorEnabled: c.EmbeddingEnabled, QueryEmbeddingAllowed: c.EmbeddingPrivateTextEnabled,
 		}
 		baseHandler = handler.WithKnowledgeSearch(baseHandler, accounts, retrieval, chunks, retrieval)

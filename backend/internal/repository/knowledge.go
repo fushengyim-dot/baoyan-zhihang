@@ -46,9 +46,18 @@ const (
 
 	// ScopePlatform marks knowledge published for every authenticated account.
 	ScopePlatform = "platform"
+	// ScopeClass prefixes a class-scoped knowledge owner; students only search
+	// platform plus their own class.
+	ScopeClassPrefix = "class:"
 )
 
 // KnowledgeChunkStore owns chunk text, provenance and every fallback read.
+// ClassDirectory resolves the class dimension of an account, so knowledge
+// scopes can be computed from the authenticated actor instead of input.
+type ClassDirectory interface {
+	ClassOf(ctx context.Context, accountID string) (string, error)
+}
+
 type KnowledgeChunkStore interface {
 	ReplaceDocumentChunks(context.Context, KnowledgeDocument, []KnowledgeChunk) error
 	MarkChunkStatus(context.Context, string, string, string) error
