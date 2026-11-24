@@ -1,0 +1,9 @@
+- [x] Integrate PDF/DOCX extraction with the existing upload service and runtime.
+- [x] Test real PDF/DOCX HTTP uploads, malformed/size limits and original retention.
+- [x] Implement private review, correction, publication, withdrawal and searchable index.
+- [x] Verify ownership, publication rollback, revision retention and real database retrieval.
+- [x] Complete competing review/publication concurrency tests.
+- [x] Verify migration006 recovery from every completed statement prefix and repeat execution.
+- [x] Require real OCR inputs in enabled upload acceptance; verify missing inputs fail and real recognition passes.
+- [ ] Integrate independent worker and verify real message queue recovery.
+- [ ] Complete browser and lessons 8–10 evidence; record unmet requirements explicitly.

@@ -1,0 +1,40 @@
+CREATE TABLE IF NOT EXISTS teacher_catalog_records (
+ id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin PRIMARY KEY,
+ kind VARCHAR(16) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+ institution VARCHAR(120) NOT NULL,
+ college VARCHAR(120) NOT NULL DEFAULT '',
+ name VARCHAR(160) NOT NULL,
+ summary VARCHAR(2000) NOT NULL,
+ source_type VARCHAR(32) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+ source_title VARCHAR(200) NOT NULL,
+ source_url VARCHAR(2048) NOT NULL,
+ source_date DATE NULL,
+ status VARCHAR(16) CHARACTER SET ascii COLLATE ascii_bin NOT NULL DEFAULT 'draft',
+ version_no INT UNSIGNED NOT NULL DEFAULT 1,
+ created_by VARCHAR(36) NULL,
+ idempotency_key VARCHAR(128) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+ request_hash CHAR(64) CHARACTER SET ascii NOT NULL,
+ created_at TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+ updated_at TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
+ UNIQUE KEY uq_teacher_catalog_create_key(created_by,idempotency_key),
+ INDEX idx_teacher_catalog_public(status,kind,institution,name,id),
+ INDEX idx_teacher_catalog_owner(created_by,status,updated_at DESC,id),
+ CHECK (kind IN ('institution','program','mentor')),
+ CHECK (source_type IN ('official','public_case','organization_promotion','internal_dataset')),
+ CHECK (status IN ('draft','published','withdrawn')),
+ CHECK (version_no > 0),
+ CONSTRAINT fk_teacher_catalog_creator FOREIGN KEY(created_by) REFERENCES synthetic_accounts(id) ON DELETE SET NULL
+);
+
+CREATE TABLE IF NOT EXISTS teacher_catalog_events (
+ id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+ record_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+ actor_id VARCHAR(36) NULL,
+ action VARCHAR(16) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+ version_no INT UNSIGNED NOT NULL,
+ created_at TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+ INDEX idx_teacher_catalog_events(record_id,id),
+ CHECK (action IN ('create','update','publish','withdraw')),
+ CONSTRAINT fk_teacher_catalog_event_record FOREIGN KEY(record_id) REFERENCES teacher_catalog_records(id) ON DELETE CASCADE,
+ CONSTRAINT fk_teacher_catalog_event_actor FOREIGN KEY(actor_id) REFERENCES synthetic_accounts(id) ON DELETE SET NULL
+);

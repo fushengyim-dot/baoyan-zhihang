@@ -1,0 +1,68 @@
+name: ${COMPOSE_PROJECT_NAME:?required}
+services:
+  web:
+    build: ./frontend
+    environment:
+      API_UPSTREAM: ${API_UPSTREAM:?required}
+    ports: ["127.0.0.1:${WEB_PORT:?required}:8080"]
+    depends_on:
+      api: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/health"]
+      interval: 5s
+      timeout: 4s
+      retries: 12
+  api:
+    build: ./backend
+    environment:
+      APP_VERSION: ${APP_VERSION:?required}
+      APP_ENV: ${APP_ENV:-production}
+      SYNTHETIC_AUTH_ENABLED: ${SYNTHETIC_AUTH_ENABLED:-false}
+      ACCOUNT_AUTH_ENABLED: ${ACCOUNT_AUTH_ENABLED:-false}
+      HTTP_ADDR: ${HTTP_ADDR:?required}
+      MYSQL_HOST: ${MYSQL_HOST:?required}
+      MYSQL_PORT: ${MYSQL_PORT:?required}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:?required}
+      MYSQL_USER: ${MYSQL_USER:?required}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?required}
+      QDRANT_URL: ${QDRANT_URL:?required}
+      EMBEDDING_BASE_URL: ${EMBEDDING_BASE_URL:-}
+      EMBEDDING_MODEL: ${EMBEDDING_MODEL:-}
+      EMBEDDING_DIM: ${EMBEDDING_DIM:-}
+      EMBEDDING_API_KEY: ${EMBEDDING_API_KEY:-}
+      EMBEDDING_TIMEOUT_SECONDS: ${EMBEDDING_TIMEOUT_SECONDS:-}
+      EMBEDDING_MAX_RETRIES: ${EMBEDDING_MAX_RETRIES:-}
+      EMBEDDING_DAILY_TOKEN_BUDGET: ${EMBEDDING_DAILY_TOKEN_BUDGET:-}
+      EMBEDDING_PRIVATE_TEXT_ENABLED: ${EMBEDDING_PRIVATE_TEXT_ENABLED:-false}
+    depends_on: [mysql, qdrant]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    stop_grace_period: 10s
+    healthcheck:
+      test: ["CMD", "/server", "probe"]
+      interval: 5s
+      timeout: 4s
+      retries: 24
+  mysql:
+    build:
+      context: .
+      dockerfile: docker/mysql.Dockerfile
+    image: course-platform-mysql:${COMPOSE_PROJECT_NAME:?required}
+    environment:
+      MYSQL_DATABASE: ${MYSQL_DATABASE:?required}
+      MYSQL_USER: ${MYSQL_USER:?required}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?required}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?required}
+    volumes: [mysql-data:/var/lib/mysql]
+  qdrant:
+    build:
+      context: .
+      dockerfile: docker/qdrant.Dockerfile
+    image: course-platform-qdrant:${COMPOSE_PROJECT_NAME:?required}
+    environment:
+      QDRANT__TELEMETRY_DISABLED: "true"
+    volumes: [qdrant-data:/qdrant/storage]
+volumes:
+  mysql-data:
+  qdrant-data:

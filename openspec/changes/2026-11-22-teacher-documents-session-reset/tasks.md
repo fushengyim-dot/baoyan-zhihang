@@ -1,0 +1,4 @@
+- [ ] 1. Clear private teacher-document browser state and revalidate account on page restore/visibility.
+- [ ] 2. Guard document, review, publish, search, and extraction callbacks against stale page sessions.
+- [ ] 3. Add regressions for role/account change and delayed private responses.
+- [ ] 4. Run syntax, page tests, architecture, strict OpenSpec, and diff checks; record unavailable runtime dependencies.

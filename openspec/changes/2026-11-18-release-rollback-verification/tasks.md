@@ -1,0 +1,4 @@
+- [x] Resolve and validate distinct rollback revisions before starting services; preserve safe failure reporting.
+- [x] Add no-Docker tests for revision order, duplicate-revision rejection, cleanup, and secret redaction.
+- [x] Run the actual previous→current→previous Compose acceptance in isolated CI and record the resulting evidence.
+- [x] Run required project verification, review, and boundary checks on the PR candidate; the final evidence update is checked by the same PR workflow.

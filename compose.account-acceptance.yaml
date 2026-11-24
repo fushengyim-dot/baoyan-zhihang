@@ -1,0 +1,12 @@
+services:
+  api:
+    image: course-platform-api:${COMPOSE_PROJECT_NAME:?required}
+  web:
+    image: course-platform-web:${COMPOSE_PROJECT_NAME:?required}
+  mysql:
+    image: course-platform-mysql:${COMPOSE_PROJECT_NAME:?required}
+    ports:
+      - "127.0.0.1:${MYSQL_HOST_PORT:?required}:3306"
+  qdrant:
+    ports:
+      - "127.0.0.1:16333:6333"

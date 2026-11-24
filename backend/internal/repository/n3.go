@@ -1,0 +1,67 @@
+package repository
+
+import (
+	"context"
+	"errors"
+)
+
+var ErrNotFound = errors.New("not found")
+var ErrIdempotencyConflict = errors.New("idempotency conflict")
+
+type N3Store interface {
+	CreateSession(context.Context, string, string) error
+	RevokeSession(context.Context, string) error
+	ResolveSession(context.Context, string) (string, string, error)
+	SaveProfile(context.Context, string, string, string, string, []byte) (string, int, error)
+	OwnProfile(context.Context, string) ([]byte, error)
+	LatestProfile(context.Context, string) (string, []byte, error)
+	ReportByKey(context.Context, string, string) (string, int, error)
+	SaveReport(context.Context, string, string, string, string, string, []byte, []byte) (string, int, error)
+	OwnReport(context.Context, string, string) ([]byte, error)
+	TeacherProfiles(context.Context) ([][]byte, error)
+	TeacherReport(context.Context, string) ([]byte, []byte, error)
+	DeleteAccount(context.Context, string) error
+}
+
+// StudentVolunteerPlanStore persists private, versioned student plans separately
+// from synthetic positioning identities.
+type StudentVolunteerPlanStore interface {
+	SaveVolunteerPlan(context.Context, string, string, string, string, []byte) (string, int, error)
+	OwnVolunteerPlan(context.Context, string) ([]byte, error)
+	TeacherVolunteerPlans(context.Context, int) ([][]byte, error)
+}
+
+// StudentInteractionStore exposes a bounded teacher-only view of business-action metadata.
+type StudentInteractionStore interface {
+	TeacherInteractions(context.Context, string, int) ([][]byte, error)
+	RecordInformationSearch(context.Context, string, string, string, int) error
+}
+
+// StudentPositioningReadStore exposes only the raw latest report to the service,
+// which must project out teacher-only fields before returning it to a student.
+type StudentPositioningReadStore interface {
+	LatestOwnReport(context.Context, string) ([]byte, error)
+}
+
+type AccountStore interface {
+	RegisterStudent(context.Context, string, string, string) error
+	CreateTeacher(context.Context, string, string, string) error
+	CredentialByUsername(context.Context, string) (AccountCredential, error)
+	CredentialByID(context.Context, string) (AccountCredential, error)
+	CreateAccountSession(context.Context, string, string, string) error
+	ResolveAccountSession(context.Context, string) (string, string, error)
+	RevokeAccountSession(context.Context, string) error
+	RevokeAccountSessions(context.Context, string) error
+	UpdatePassword(context.Context, string, string) error
+	ResetPassword(context.Context, string, string) error
+	DeleteAnyAccount(context.Context, string) error
+	DeleteAccountByUsername(context.Context, string) error
+}
+
+type AccountCredential struct {
+	ID, Username, Role, PasswordHash string
+	Active                           bool
+}
+
+var ErrAccountNotFound = errors.New("account not found")
+var ErrUsernameTaken = errors.New("username unavailable")

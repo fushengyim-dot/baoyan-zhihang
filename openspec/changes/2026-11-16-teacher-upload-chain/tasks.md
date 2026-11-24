@@ -1,0 +1,6 @@
+- [x] Connect upload service, repository and authenticated HTTP routes.
+- [x] Verify synthetic upload, replay/conflict, roles and integrity through the same handler.
+- [x] Verify isolated MySQL and interrupted commit retention.
+- [x] Verify real OCR separately for the synthetic PNG at divisor2 and require explicit runtime configuration.
+- [ ] Verify diverse document samples, full server/browser runtime and remaining formats.
+- [ ] Complete review and checks; preserve pending course acceptance gaps.

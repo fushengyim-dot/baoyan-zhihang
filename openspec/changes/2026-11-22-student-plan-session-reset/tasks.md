@@ -1,0 +1,4 @@
+- [x] 1. Revalidate authentication and clear prior private plan state on page visibility and browser page restore.
+- [x] 2. Ignore stale plan read and save responses after a session generation changes or the component unmounts.
+- [x] 3. Add UI regressions for account/role change and delayed old-session responses.
+- [ ] 4. Run the new page behavior case after frontend dependencies are available; current syntax, architecture, strict OpenSpec, and diff checks pass, but the test runner cannot load React.

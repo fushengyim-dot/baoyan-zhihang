@@ -1,0 +1,446 @@
+name: Verify
+on:
+  push:
+    branches: [main, 'feature/**']
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: verify-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  verify:
+    name: verify
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    services:
+      rabbitmq:
+        image: rabbitmq:4.4.0
+        env:
+          RABBITMQ_DEFAULT_USER: course-ci
+          RABBITMQ_DEFAULT_PASS: ${{ github.run_id }}-${{ github.run_attempt }}
+        ports:
+          - 5672:5672
+        options: >-
+          --health-cmd="rabbitmq-diagnostics -q ping"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: backend/go.mod
+          cache-dependency-path: backend/go.sum
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run security gate
+        run: make check-security
+      - name: Test review record checker
+        run: python3 -m unittest discover -s scripts -p 'test_check_review_records.py'
+      - name: Test isolated release rollback verifier
+        run: python3 scripts/test_verify_release.py
+      - name: Require pull request review record
+        if: github.event_name == 'pull_request' && github.event.pull_request.base.ref == 'main'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: python3 scripts/check_review_records.py --base "$BASE_SHA" --head "$HEAD_SHA"
+      - name: Build and start isolated MySQL runtime
+        run: |
+          set -euo pipefail
+          image="course-platform-mysql:verify-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          docker build --pull --tag "$image" --file docker/mysql.Dockerfile .
+          docker run --detach --name course-platform-mysql-verify \
+            --publish 127.0.0.1:3306:3306 \
+            --env MYSQL_DATABASE=account_migration_test \
+            --env MYSQL_ALLOW_EMPTY_PASSWORD=yes \
+            --env MYSQL_ROOT_HOST='%' \
+            "$image"
+          ready=false
+          for _ in $(seq 1 120); do
+            if docker exec course-platform-mysql-verify mysqladmin ping --silent; then ready=true; break; fi
+            sleep 1
+          done
+          if [ "$ready" != true ]; then
+            docker logs course-platform-mysql-verify
+            exit 1
+          fi
+      - name: Run functional gate
+        run: make check
+      - name: Configure isolated worker database account
+        run: |
+          worker_password="$(python3 -c 'import secrets; print(secrets.token_urlsafe(32))')"
+          echo "::add-mask::$worker_password"
+          mysql --protocol=TCP -h 127.0.0.1 -uroot account_migration_test \
+            -e "CREATE USER 'course-worker'@'%' IDENTIFIED BY '$worker_password'; GRANT ALL PRIVILEGES ON account_migration_test.* TO 'course-worker'@'%';"
+          printf 'EXTRACTION_WORKER_DB_PASSWORD=%s\n' "$worker_password" >> "$GITHUB_ENV"
+      - name: Install real OCR and create synthetic Chinese PNG
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends tesseract-ocr tesseract-ocr-chi-sim python3-pil fonts-noto-cjk
+          mkdir -p "$RUNNER_TEMP/teacher-originals"
+          /usr/bin/python3 - "$RUNNER_TEMP/synthetic-teacher.png" <<'PY'
+          import sys
+          from PIL import Image, ImageDraw, ImageFont
+
+          image = Image.new("RGB", (1000, 220), "white")
+          font = ImageFont.truetype("/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc", 96)
+          ImageDraw.Draw(image).text((40, 35), "合成资料", font=font, fill="black")
+          image.save(sys.argv[1], format="PNG")
+          PY
+          tesseract "$RUNNER_TEMP/synthetic-teacher.png" stdout -l chi_sim --psm 6 | tee "$RUNNER_TEMP/ocr-smoke.txt"
+          grep --fixed-strings "合成资料" "$RUNNER_TEMP/ocr-smoke.txt"
+          tesseract --version
+      - name: Build independent extraction worker
+        working-directory: backend
+        run: go build -o "$RUNNER_TEMP/extraction-worker" ./cmd/extraction-worker
+      - name: Identify isolated RabbitMQ container for restart acceptance
+        run: |
+          rabbitmq_ids=( $(docker ps --filter "ancestor=rabbitmq:4.4.0" --format '{{.ID}}') )
+          if [ "${#rabbitmq_ids[@]}" -ne 1 ]; then
+            echo "expected exactly one isolated RabbitMQ 4.4.0 service container" >&2
+            exit 1
+          fi
+          rabbitmq_id="${rabbitmq_ids[0]}"
+          image="$(docker inspect --format '{{.Config.Image}}' "$rabbitmq_id")"
+          if [ "$image" != "rabbitmq:4.4.0" ]; then
+            echo "restart target image did not match the isolated RabbitMQ service" >&2
+            exit 1
+          fi
+          printf 'RABBITMQ_TEST_CONTAINER_ID=%s\n' "$rabbitmq_id" >> "$GITHUB_ENV"
+      - name: Verify isolated account migration from empty and legacy schemas
+        working-directory: backend
+        env:
+          ACCOUNT_MIGRATION_TEST_DSN: root@tcp(127.0.0.1:3306)/account_migration_test?parseTime=true
+          ACCOUNT_MIGRATION_ISOLATED: "1"
+        run: go test -v ./internal/adapter -run '^TestIsolatedAccount(MigrationRepeat|LegacyUpgrade)$' -count=1
+      - name: Run account session integration tests against isolated MySQL
+        working-directory: backend
+        env:
+          ACCOUNT_MIGRATION_TEST_DSN: root@tcp(127.0.0.1:3306)/account_migration_test?parseTime=true
+          ACCOUNT_MIGRATION_ISOLATED: "1"
+        run: go test -v ./internal/adapter -run '^TestIsolatedAccount(N3AuthorizationOwnership|SessionLifecycleBoundaryExpiryAndRevocation|SessionRotationTransaction)$' -count=1
+      - name: Run real async HTTP and worker integration tests
+        working-directory: backend
+        env:
+          ACCOUNT_MIGRATION_TEST_DSN: root@tcp(127.0.0.1:3306)/account_migration_test?parseTime=true
+          ACCOUNT_MIGRATION_ISOLATED: "1"
+          EXTRACTION_REAL_ISOLATED: "1"
+          EXTRACTION_REAL_AMQP_URL: amqp://course-ci:${{ github.run_id }}-${{ github.run_attempt }}@127.0.0.1:5672/
+          EXTRACTION_REAL_ORIGINAL_DIR: ${{ runner.temp }}/teacher-originals
+          REAL_TEACHER_OCR_FIXTURE: ${{ runner.temp }}/synthetic-teacher.png
+          REAL_TEACHER_OCR_EXECUTABLE: /usr/bin/tesseract
+          REAL_TEACHER_OCR_EXPECTED: 合成资料
+          EXTRACTION_REAL_PROCESS: "1"
+          EXTRACTION_REAL_CRASH_RECOVERY: "1"
+          EXTRACTION_WORKER_BINARY: ${{ runner.temp }}/extraction-worker
+          EXTRACTION_WORKER_DB_USER: course-worker
+          EXTRACTION_WORKER_DB_PASSWORD: ${{ env.EXTRACTION_WORKER_DB_PASSWORD }}
+          EXTRACTION_REAL_BROKER_RESTART: "1"
+          RABBITMQ_TEST_CONTAINER_ID: ${{ env.RABBITMQ_TEST_CONTAINER_ID }}
+        run: go test -v ./internal/adapter -run '^(TestRealExtractionMySQLTransactionalBoundaries|TestRealAsyncHTTPMySQL|TestRealAsyncHTTPUnknownCommitRecovery|TestRealExtractionMySQLRabbitOCR|TestRealIndependentExtractionWorkerProcess|TestRealIndependentExtractionWorkerCrashRecovery|TestExtractionCrashLeaseHolder|TestRealRabbitRestartRedeliversUnackedPersistentMessage)$' -count=1
+      - name: Validate all OpenSpec changes
+        run: npx --yes @fission-ai/openspec@1.15.0 validate --all --strict --no-interactive
+      - name: Build API for isolated teacher browser acceptance
+        working-directory: backend
+        run: go build -o "$RUNNER_TEMP/course-server" ./cmd/server
+      - name: Create one-time synthetic teacher credentials
+        run: |
+          password="$(python3 -c 'import secrets; print(secrets.token_urlsafe(32))')"
+          echo "::add-mask::$password"
+          printf 'TEACHER_BROWSER_PASSWORD=%s\n' "$password" >> "$GITHUB_ENV"
+          printf 'TEACHER_BROWSER_USERNAME=ci-teacher-%s\n' "$GITHUB_RUN_ID" >> "$GITHUB_ENV"
+          printf 'TEACHER_BROWSER_MARKER=e2e-%s\n' "$GITHUB_RUN_ID" >> "$GITHUB_ENV"
+      - name: Start isolated async API and independent worker
+        working-directory: backend
+        env:
+          APP_ENV: test
+          ACCOUNT_AUTH_ENABLED: "true"
+          SYNTHETIC_AUTH_ENABLED: "false"
+          TEACHER_ASYNC_ENABLED: "true"
+          APP_VERSION: teacher-browser-ci
+          HTTP_ADDR: "0.0.0.0:18771"
+          MYSQL_HOST: 127.0.0.1
+          MYSQL_PORT: "3306"
+          MYSQL_DATABASE: account_migration_test
+          MYSQL_USER: course-worker
+          MYSQL_PASSWORD: ${{ env.EXTRACTION_WORKER_DB_PASSWORD }}
+          QDRANT_URL: http://127.0.0.1:6333
+          TEACHER_SOURCE_DIR: ${{ runner.temp }}/teacher-originals
+          TEACHER_OCR_EXECUTABLE: /usr/bin/tesseract
+          EXTRACTION_AMQP_URL: amqp://course-ci:${{ github.run_id }}-${{ github.run_attempt }}@127.0.0.1:5672/
+          EXTRACTION_QUEUE: teacher-browser-${{ github.run_id }}
+          ACCOUNT_MIGRATION_TEST_DSN: root@tcp(127.0.0.1:3306)/account_migration_test?parseTime=true
+          TEACHER_BROWSER_USERNAME: ${{ env.TEACHER_BROWSER_USERNAME }}
+          TEACHER_BROWSER_PASSWORD: ${{ env.TEACHER_BROWSER_PASSWORD }}
+        run: |
+          set -euo pipefail
+          nohup "$RUNNER_TEMP/course-server" > "$RUNNER_TEMP/teacher-browser-api.log" 2>&1 < /dev/null &
+          echo $! > "$RUNNER_TEMP/teacher-browser-api.pid"
+          ready=false
+          for _ in $(seq 1 60); do
+            if curl --fail --silent http://127.0.0.1:18771/live >/dev/null; then ready=true; break; fi
+            sleep 1
+          done
+          if [ "$ready" != true ]; then
+            cat "$RUNNER_TEMP/teacher-browser-api.log"
+            exit 1
+          fi
+          go run ./testdata/ci/seed_teacher.go
+          nohup "$RUNNER_TEMP/extraction-worker" > "$RUNNER_TEMP/teacher-browser-worker.log" 2>&1 < /dev/null &
+          echo $! > "$RUNNER_TEMP/teacher-browser-worker.pid"
+          worker_ready=false
+          for _ in $(seq 1 30); do
+            if grep --quiet --fixed-strings "extraction worker connected" "$RUNNER_TEMP/teacher-browser-worker.log"; then worker_ready=true; break; fi
+            sleep 1
+          done
+          if [ "$worker_ready" != true ]; then
+            cat "$RUNNER_TEMP/teacher-browser-worker.log"
+            exit 1
+          fi
+      - name: Build release frontend image for browser acceptance
+        run: docker build --tag course-platform-teacher-browser-web frontend
+      - name: Start isolated release frontend
+        run: |
+          gateway="$(docker network inspect bridge --format '{{(index .IPAM.Config 0).Gateway}}')"
+          docker run --detach --rm --name course-platform-teacher-browser-web \
+            --publish 127.0.0.1:18770:8080 \
+            --env API_UPSTREAM="$gateway:18771" \
+            course-platform-teacher-browser-web
+          ready=false
+          for _ in $(seq 1 60); do
+            if curl --fail --silent http://127.0.0.1:18770/teacher-documents >/dev/null; then ready=true; break; fi
+            sleep 1
+          done
+          if [ "$ready" != true ]; then
+            docker logs course-platform-teacher-browser-web
+            exit 1
+          fi
+          if ! curl --fail --silent http://127.0.0.1:18770/api/v1/account-auth-mode | grep --fixed-strings --quiet '"mode":"account"'; then
+            echo "release frontend could not reach the isolated account API" >&2
+            docker logs course-platform-teacher-browser-web
+            exit 1
+          fi
+      - name: Run real browser teacher lifecycle acceptance
+        env:
+          TEACHER_BROWSER_BASE_URL: http://127.0.0.1:18770
+          TEACHER_HOST_FIXTURE: ${{ runner.temp }}/synthetic-teacher.png
+          TEACHER_ORIGINAL_DIR: ${{ runner.temp }}/teacher-originals
+          TEACHER_BROWSER_FIXTURE: ${{ runner.temp }}/synthetic-teacher.png
+          TEACHER_BROWSER_USERNAME: ${{ env.TEACHER_BROWSER_USERNAME }}
+          TEACHER_BROWSER_PASSWORD: ${{ env.TEACHER_BROWSER_PASSWORD }}
+          TEACHER_BROWSER_MARKER: ${{ env.TEACHER_BROWSER_MARKER }}
+          CHROME_BIN: google-chrome
+        run: |
+          google-chrome --version
+          node --check scripts/teacher_browser_acceptance.mjs
+          node scripts/teacher_browser_acceptance.mjs
+      - name: Stop isolated teacher browser services
+        if: always()
+        run: |
+          for pid_file in "$RUNNER_TEMP/teacher-browser-worker.pid" "$RUNNER_TEMP/teacher-browser-api.pid"; do
+            if [ -f "$pid_file" ]; then
+              pid="$(cat "$pid_file")"
+              kill "$pid" >/dev/null 2>&1 || true
+            fi
+          done
+          docker rm --force course-platform-teacher-browser-web >/dev/null 2>&1 || true
+      - name: Create isolated account Compose settings
+        run: |
+          set -euo pipefail
+          app_password="$(python3 -c 'import secrets; print(secrets.token_urlsafe(32))')"
+          root_password="$(python3 -c 'import secrets; print(secrets.token_urlsafe(32))')"
+          student_password="$(python3 -c 'import secrets; print(secrets.token_urlsafe(24))')-aA1!"
+          teacher_password="$(python3 -c 'import secrets; print(secrets.token_urlsafe(24))')-tT1!"
+          browser_password="$(python3 -c 'import secrets; print(secrets.token_urlsafe(24))')-bB1!"
+          browser_new_password="$(python3 -c 'import secrets; print(secrets.token_urlsafe(24))')-nN2!"
+          echo "::add-mask::$app_password"
+          echo "::add-mask::$root_password"
+          echo "::add-mask::$student_password"
+          echo "::add-mask::$teacher_password"
+          echo "::add-mask::$browser_password"
+          echo "::add-mask::$browser_new_password"
+          project="platform-account-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          env_file="$RUNNER_TEMP/account-compose.env"
+          {
+            printf 'COMPOSE_PROJECT_NAME=%s\n' "$project"
+            printf 'APP_VERSION=account-compose-ci\nAPP_ENV=test\nSYNTHETIC_AUTH_ENABLED=false\nACCOUNT_AUTH_ENABLED=true\n'
+            printf 'HTTP_ADDR=0.0.0.0:8080\nMYSQL_HOST=mysql\nMYSQL_PORT=3306\nMYSQL_DATABASE=account_migration_test\n'
+            printf 'MYSQL_USER=account_ci\nMYSQL_PASSWORD=%s\nMYSQL_ROOT_PASSWORD=%s\n' "$app_password" "$root_password"
+            printf 'QDRANT_URL=http://qdrant:6333\nAPI_UPSTREAM=api:8080\nWEB_PORT=18773\nMYSQL_HOST_PORT=13306\n'
+          } > "$env_file"
+          printf 'ACCOUNT_COMPOSE_PROJECT=%s\n' "$project" >> "$GITHUB_ENV"
+          printf 'ACCOUNT_COMPOSE_ENV_FILE=%s\n' "$env_file" >> "$GITHUB_ENV"
+          printf 'ACCOUNT_COMPOSE_STUDENT_USERNAME=ci-student-%s\n' "$GITHUB_RUN_ID" >> "$GITHUB_ENV"
+          printf 'ACCOUNT_COMPOSE_STUDENT_PASSWORD=%s\n' "$student_password" >> "$GITHUB_ENV"
+          printf 'ACCOUNT_COMPOSE_TEACHER_USERNAME=ci-teacher-%s\n' "$GITHUB_RUN_ID" >> "$GITHUB_ENV"
+          printf 'ACCOUNT_COMPOSE_TEACHER_PASSWORD=%s\n' "$teacher_password" >> "$GITHUB_ENV"
+          printf 'ACCOUNT_BROWSER_USERNAME=ci-browser-%s\n' "$GITHUB_RUN_ID" >> "$GITHUB_ENV"
+          printf 'ACCOUNT_BROWSER_PASSWORD=%s\n' "$browser_password" >> "$GITHUB_ENV"
+          printf 'ACCOUNT_BROWSER_NEW_PASSWORD=%s\n' "$browser_new_password" >> "$GITHUB_ENV"
+          printf 'ACCOUNT_COMPOSE_BASE_URL=http://127.0.0.1:18773\n' >> "$GITHUB_ENV"
+          printf 'MYSQL_ROOT_PASSWORD=%s\nMYSQL_DATABASE=account_migration_test\n' "$root_password" >> "$GITHUB_ENV"
+      - name: Start isolated account Compose project
+        run: docker compose --env-file "$ACCOUNT_COMPOSE_ENV_FILE" -p "$ACCOUNT_COMPOSE_PROJECT" -f compose.yaml -f compose.account-acceptance.yaml up --build --detach --wait --wait-timeout 180
+      - name: Verify derived Qdrant runtime is serving
+        run: |
+          set -euo pipefail
+          ready=false
+          for _ in $(seq 1 60); do
+            if curl --fail --silent http://127.0.0.1:16333/ >/dev/null; then ready=true; break; fi
+            sleep 1
+          done
+          if [ "$ready" != true ]; then
+            docker compose --env-file "$ACCOUNT_COMPOSE_ENV_FILE" -p "$ACCOUNT_COMPOSE_PROJECT" -f compose.yaml -f compose.account-acceptance.yaml logs qdrant
+            exit 1
+          fi
+          curl --fail --silent http://127.0.0.1:16333/
+      - name: Record runtime image identities
+        env:
+          ACCOUNT_COMPOSE_PROJECT: ${{ env.ACCOUNT_COMPOSE_PROJECT }}
+        run: |
+          set -euo pipefail
+          for image in \
+            "course-platform-api:$ACCOUNT_COMPOSE_PROJECT" \
+            "course-platform-web:$ACCOUNT_COMPOSE_PROJECT" \
+            "course-platform-mysql:$ACCOUNT_COMPOSE_PROJECT" \
+            "course-platform-qdrant:$ACCOUNT_COMPOSE_PROJECT" \
+            "rabbitmq:4.4.0"; do
+            docker image inspect --format '{{.RepoTags}} imageID={{.Id}} repoDigests={{.RepoDigests}}' "$image"
+          done
+      # Trivy Action v0.36.0; immutable commit from the verified upstream release.
+      - name: Scan built API image
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25
+        with:
+          image-ref: course-platform-api:${{ env.ACCOUNT_COMPOSE_PROJECT }}
+          scanners: vuln
+          vuln-type: os,library
+          severity: HIGH,CRITICAL
+          ignore-unfixed: "false"
+          exit-code: "1"
+          format: table
+      - name: Scan built Web image
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25
+        with:
+          image-ref: course-platform-web:${{ env.ACCOUNT_COMPOSE_PROJECT }}
+          scanners: vuln
+          vuln-type: os,library
+          severity: HIGH,CRITICAL
+          ignore-unfixed: "false"
+          exit-code: "1"
+          format: table
+      - name: Scan MySQL runtime image
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25
+        with:
+          image-ref: course-platform-mysql:${{ env.ACCOUNT_COMPOSE_PROJECT }}
+          scanners: vuln
+          vuln-type: os,library
+          severity: HIGH,CRITICAL
+          ignore-unfixed: "false"
+          exit-code: "1"
+          format: table
+      - name: Scan Qdrant runtime image
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25
+        with:
+          image-ref: course-platform-qdrant:${{ env.ACCOUNT_COMPOSE_PROJECT }}
+          scanners: vuln
+          vuln-type: os,library
+          severity: HIGH,CRITICAL
+          ignore-unfixed: "false"
+          exit-code: "1"
+          format: table
+      - name: Scan RabbitMQ runtime image
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25
+        with:
+          image-ref: rabbitmq:4.4.0
+          scanners: vuln
+          vuln-type: os,library
+          severity: HIGH,CRITICAL
+          ignore-unfixed: "false"
+          exit-code: "1"
+          format: table
+      - name: Provision synthetic teacher in isolated account database
+        working-directory: backend
+        env:
+          APP_ENV: test
+          ACCOUNT_MIGRATION_TEST_DSN: root:${{ env.MYSQL_ROOT_PASSWORD }}@tcp(127.0.0.1:13306)/account_migration_test?parseTime=true
+          TEACHER_BROWSER_USERNAME: ${{ env.ACCOUNT_COMPOSE_TEACHER_USERNAME }}
+          TEACHER_BROWSER_PASSWORD: ${{ env.ACCOUNT_COMPOSE_TEACHER_PASSWORD }}
+        run: go run ./testdata/ci/seed_teacher.go
+      - name: Run real browser account lifecycle acceptance
+        env:
+          ACCOUNT_COMPOSE_BASE_URL: ${{ env.ACCOUNT_COMPOSE_BASE_URL }}
+          ACCOUNT_COMPOSE_PROJECT: ${{ env.ACCOUNT_COMPOSE_PROJECT }}
+          ACCOUNT_COMPOSE_ENV_FILE: ${{ env.ACCOUNT_COMPOSE_ENV_FILE }}
+          ACCOUNT_BROWSER_USERNAME: ${{ env.ACCOUNT_BROWSER_USERNAME }}
+          ACCOUNT_BROWSER_PASSWORD: ${{ env.ACCOUNT_BROWSER_PASSWORD }}
+          ACCOUNT_BROWSER_NEW_PASSWORD: ${{ env.ACCOUNT_BROWSER_NEW_PASSWORD }}
+          CHROME_BIN: google-chrome
+        run: |
+          google-chrome --version
+          node --check scripts/account_browser_acceptance.mjs
+          node scripts/account_browser_acceptance.mjs
+      - name: Run isolated account Compose lifecycle acceptance
+        env:
+          ACCOUNT_COMPOSE_BASE_URL: ${{ env.ACCOUNT_COMPOSE_BASE_URL }}
+          ACCOUNT_COMPOSE_PROJECT: ${{ env.ACCOUNT_COMPOSE_PROJECT }}
+          ACCOUNT_COMPOSE_ENV_FILE: ${{ env.ACCOUNT_COMPOSE_ENV_FILE }}
+          ACCOUNT_COMPOSE_STUDENT_USERNAME: ${{ env.ACCOUNT_COMPOSE_STUDENT_USERNAME }}
+          ACCOUNT_COMPOSE_STUDENT_PASSWORD: ${{ env.ACCOUNT_COMPOSE_STUDENT_PASSWORD }}
+          ACCOUNT_COMPOSE_TEACHER_USERNAME: ${{ env.ACCOUNT_COMPOSE_TEACHER_USERNAME }}
+          ACCOUNT_COMPOSE_TEACHER_PASSWORD: ${{ env.ACCOUNT_COMPOSE_TEACHER_PASSWORD }}
+          MYSQL_ROOT_PASSWORD: ${{ env.MYSQL_ROOT_PASSWORD }}
+          MYSQL_DATABASE: account_migration_test
+          GITHUB_RUN_ID: ${{ github.run_id }}
+        run: |
+          node --check scripts/account_compose_acceptance.mjs
+          node scripts/account_compose_acceptance.mjs
+      - name: Stop isolated account Compose project and preserve its volume
+        if: always()
+        run: |
+          if [ -n "${ACCOUNT_COMPOSE_PROJECT:-}" ] && [ -f "${ACCOUNT_COMPOSE_ENV_FILE:-}" ]; then
+            docker compose --env-file "$ACCOUNT_COMPOSE_ENV_FILE" -p "$ACCOUNT_COMPOSE_PROJECT" -f compose.yaml -f compose.account-acceptance.yaml down || true
+            rm -f "$ACCOUNT_COMPOSE_ENV_FILE"
+          fi
+      - name: Stop isolated MySQL verification container
+        if: always()
+        run: docker rm --force course-platform-mysql-verify >/dev/null 2>&1 || true
+      - name: Reproduce from current revision
+        run: python3 scripts/verify_release.py --ref HEAD --port 18772
+
+  release-rollback:
+    name: release rollback
+    if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Validate this OpenSpec change
+        run: npx --yes @fission-ai/openspec@1.15.0 validate 2026-11-18-release-rollback-verification --type change --strict --no-interactive
+      - name: Verify previous-current-previous startup and recovery
+        env:
+          RELEASE_CURRENT_REF: ${{ github.sha }}
+        run: python3 scripts/verify_release.py --ref "$RELEASE_CURRENT_REF" --previous v0.0.2-foundation --port 18772
+      - name: Preserve rollback verification receipt
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-rollback-${{ github.run_id }}-${{ github.run_attempt }}
+          path: .verification/*/report.json
+          if-no-files-found: error
+          include-hidden-files: true

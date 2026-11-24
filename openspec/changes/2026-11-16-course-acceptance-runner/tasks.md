@@ -1,0 +1,5 @@
+- [x] Implement deterministic non-Docker check runner that continues after independent failures.
+- [x] Record pending real-service and source-rubric gates and ensure incomplete status exits nonzero.
+- [x] Unit-test plan construction and failure continuation.
+- [x] Run the runner and review its receipt; do not claim whole-course acceptance.
+- [x] Keep mutation checks cross-platform, require specific rejection evidence, and continue after a missing toolchain.

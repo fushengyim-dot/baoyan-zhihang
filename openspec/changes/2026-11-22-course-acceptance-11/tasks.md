@@ -1,0 +1,7 @@
+- [x] 1. Update the local acceptance gate list from lessons 1–10 to the user's lesson 1–11 objective, including the report.
+- [x] 2. Extend runner unit tests to assert the required gates and incomplete behavior.
+- [x] 3. Align verification workflow wording with lessons 1–11.
+- [x] 4. Run relevant unit/static checks and record unavailable tools/runtime separately.
+- [x] 5. Add `make check` and `make check-security` as the shared local/CI gates; document their exact coverage.
+- [x] 6. Verify the Makefile targets, README text, CI wiring, Compose syntax, and available secret scan; record unavailable command execution without calling it passed.
+- [ ] 7. Run both Make targets on a Linux environment with GNU Make, Go, frontend dependencies, Docker, and network access; confirm the corresponding GitHub workflow on the same revision.

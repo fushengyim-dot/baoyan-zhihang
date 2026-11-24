@@ -1,0 +1,4 @@
+- [x] 1. Add current-session revalidation and private-state clearing when the teacher workspace becomes visible.
+- [x] 2. Guard list, history, and report-detail responses against stale page sessions and component unmount.
+- [x] 3. Add regression cases for account changes, role denial, state clearing, and delayed responses.
+- [ ] 4. Run the new page behavior case after frontend dependencies are available; current syntax, architecture, strict OpenSpec, and diff checks pass, but the test runner cannot load React.

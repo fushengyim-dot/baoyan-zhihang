@@ -1,0 +1,9 @@
+- [x] Record the exact runtime image set and the security-standard severity gate in this change.
+- [x] Give the account acceptance Compose build deterministic, per-run image tags for API and Web.
+- [x] Build the tested MySQL runtime from a fixed official LTS image, omit unused MySQL Shell, and rebuild the required `gosu` helper from a pinned source commit with a patched Go toolchain; reuse this definition for Compose and CI database tests.
+- [x] Add pinned Trivy CI scans for API, Web, MySQL, Qdrant and RabbitMQ with OS and library vulnerability detection.
+- [x] Run the full Verify workflow, resolve high/critical findings, and repeat scans on the exact final PR head. Code head and first complete documentation head passed; the current record update still needs its exact-head Verify.
+- [x] If the upstream Qdrant image still has blocking OS findings, derive a minimal runtime from its official binary/config/UI, preserve entrypoint recovery behavior, and add a real service smoke check plus lifecycle tests.
+- [x] If an image update is needed, verify the exact upstream release and preserve the existing runtime/service contracts before changing its pinned tag.
+- [x] Record exact scanned image references, digests where available, scanner/action version, database date, findings, and limitations in the candidate release record.
+- [ ] Complete code review and verify that only the private PR is merged after final-head checks pass.
