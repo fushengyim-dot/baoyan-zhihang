@@ -1,6 +1,6 @@
 # 安全自查记录（第8课）
 
-执行人：刘宇帆（独立开发，四项权限类与三项资产类均由本人执行；交叉评审见 `reports/review-01.md`）
+执行人：刘宇帆（个人作业，无组员；权限类与资产类均由本人执行，独立会话复现见 `reports/review-01.md`）
 环境：云主机 Linux，`MODE=offline` 启动；`APP_ENV=local`，`ACCOUNT_AUTH_ENABLED=true`，版本 `v0.0.1-skeleton`
 时间：2026-11-24　说明：本课只记录现象，不修复（密钥明文命中除外，本次 0 命中）。
 
