@@ -1,0 +1,9 @@
+---
+description: 镜像、健康检查、日志与发布回滚
+globs: Dockerfile, compose*.yaml, deploy/**
+---
+- 多阶段构建、固定基础镜像摘要、非 root、`read_only`、`cap_drop: ALL`；镜像可反查提交（`APP_VERSION`）。
+- `/health` 免认证且返回依赖连通与版本；失败 503。`/live` 只查存活。
+- 日志一行一条 JSON，必含 request_id/method/route/status/duration_ms；写操作加 actor/target/result。
+- 迁移只增；发布顺序 备份 → 迁移 → 部署 → 回填 → 清理旧读路径；回滚切上一标签镜像。
+- 发布记录写 `docs/releases/<版本>.md` 后再打标签。

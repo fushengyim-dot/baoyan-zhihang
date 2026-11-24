@@ -1,0 +1,10 @@
+---
+description: 后端接口、错误码与数据访问约束
+globs: backend/**/*.go
+alwaysApply: false
+---
+- 成功 `{"code":"OK","data":...}`，失败 `{"code":"<CODE>","data":null,"message":"..."}`；错误码只能用 `docs/standards/backend.md` B4 表里的八个。
+- 越权一律 404（与不存在同形），无令牌 401，身份不对 403，依赖不通 503。
+- 非法筛选必须报错，不得忽略条件返回全量；列表分页 `limit` 默认 20、上限 100。
+- 事务里不得出现 HTTP/网关/向量库调用；排序必须带唯一兜底键 `id`。
+- 新增接口同时补 `handler/openapi.go` 与 `apitest/cases/api/v1/<路径>/<METHOD>.py`。

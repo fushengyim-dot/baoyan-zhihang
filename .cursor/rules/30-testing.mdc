@@ -1,0 +1,9 @@
+---
+description: 测试三类覆盖与一键验收
+globs: **/*_test.go, frontend/tests/**, apitest/**
+---
+- 每个能力要有正常路径、失败路径（参数非法/无权限/不存在/依赖不可达）、边界三类用例。
+- 断言同时校验 HTTP 状态与 `code`，拒绝要匹配规约错误码，不能只看 JSON 形状。
+- 接口用例按 URL 组织在 `apitest/cases/api/v1/<路径>/<METHOD>.py`，资源名带唯一后缀，连跑两次都要过。
+- 缺陷先补能复现的用例再修；不许跳过、不许改断言放行、不许把未执行写成通过。
+- 一键：`make check`（MODE 标注环境）、`make check-security`。

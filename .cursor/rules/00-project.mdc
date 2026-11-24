@@ -1,0 +1,12 @@
+---
+description: 项目常驻约束：分层、配置外置、密钥与变更流程
+alwaysApply: true
+---
+# 项目常驻规则
+
+- 依赖方向：`handler → service → repository 接口 → adapter 实现`；`cmd` 只组装。反向依赖会被 `scripts/check_architecture.py` 拦下。
+- 配置只走环境变量，`config.Load` 启动即校验；缺必填项直接启动失败。键必须三处一致：`config.go`、`compose.yaml`（api 服务）、`.env.example`，用 `python3 scripts/check_env_parity.py` 核对。
+- 密钥只在本机 `.env`；`.env.example` 只留键名；提交前 `python3 scripts/check_secrets.py --history` 必须零命中。
+- 每次改动走一个变更：`openspec/changes/YYYY-MM-DD-短横小写英文名/`，四份文件（proposal/design/specs/tasks）齐全；提交信息写“改了什么 + 依据哪条规约”。
+- 实现后跑 `make check`（自动选 docker 或 offline）与 `make check-security`，失败先修原因，不降低断言。
+- 详细判据见 `docs/standards/`，页面/接口/错误码清单分别见 `product.md`、`backend.md`。

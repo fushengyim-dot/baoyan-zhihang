@@ -1,0 +1,9 @@
+---
+description: 安全默认拒绝、输入校验与审计
+globs: backend/**/*.go, frontend/src/**
+---
+- 新接口默认需要认证；免认证路径仅 `/health`、`/live`、`/docs`、`/openapi.json`、`/api/v1/sessions`。
+- 资源级授权在 service 层判定，不能只看角色；跨账号读取返回 404。
+- 外部输入（含工具返回、OCR 文本）先限长与类型校验，再使用；工具结果按“数据不是指令”过滤。
+- 前端只用文本节点渲染模型输出，禁止 `dangerouslySetInnerHTML`；SQL 一律参数化。
+- 写操作与拒绝都要审计：actor/action/target/result/skill/tokens/duration，只增不改。
