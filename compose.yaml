@@ -41,6 +41,12 @@ services:
       CHAT_MAX_TOKENS: ${CHAT_MAX_TOKENS:-1024}
       MCP_AUTH_TOKEN: ${MCP_AUTH_TOKEN:-}
       MCP_TOKEN_KEY: ${MCP_TOKEN_KEY:-}
+      # 以下 5 项默认留空：本地替身开关与教师上传/OCR 能力，未配置时功能关闭。
+      EMBEDDING_LOCAL_BASE_URL: ${EMBEDDING_LOCAL_BASE_URL:-}
+      TEACHER_SOURCE_DIR: ${TEACHER_SOURCE_DIR:-}
+      TEACHER_OCR_EXECUTABLE: ${TEACHER_OCR_EXECUTABLE:-}
+      TEACHER_OCR_SCALE_DIVISOR: ${TEACHER_OCR_SCALE_DIVISOR:-}
+      TEACHER_ASYNC_ENABLED: ${TEACHER_ASYNC_ENABLED:-false}
     depends_on: [mysql, qdrant]
     read_only: true
     cap_drop: [ALL]
