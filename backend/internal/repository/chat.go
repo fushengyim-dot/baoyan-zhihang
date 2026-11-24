@@ -95,6 +95,27 @@ type ChatTurn struct {
 	Content string `json:"content"`
 }
 
+// ToolDeclaration is one model-visible tool derived from a connected MCP server.
+type ToolDeclaration struct {
+	FunctionName string `json:"function_name"`
+	Description  string `json:"description"`
+	InputSchema  string `json:"input_schema"`
+	Ref          string `json:"ref"`
+}
+
+// ProposedToolCall is a model decision that the host still has to validate and
+// execute.
+type ProposedToolCall struct {
+	FunctionName string `json:"function_name"`
+	Arguments    string `json:"arguments"`
+	Ref          string `json:"ref"`
+}
+
+// ChatPlanner asks the model to choose tools. Execution stays on the host.
+type ChatPlanner interface {
+	Plan(context.Context, ChatRequest, []ToolDeclaration) ([]ProposedToolCall, error)
+}
+
 // ChatStream yields answer text. Reasoning content is never exposed.
 type ChatStream interface {
 	Next() (string, bool, error)

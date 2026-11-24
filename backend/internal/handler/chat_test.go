@@ -96,7 +96,7 @@ func chatHandlerFixture() http.Handler {
 		Retrieval: service.KnowledgeRetrieval{Chunks: handlerChunks{}},
 		Gateway:   &chatHandlerGateway{}, MaxTokens: 128,
 	}
-	return WithChat(http.NotFoundHandler(), chatHandlerAccounts{}, chat, chatHandlerAssistant{})
+	return WithChat(http.NotFoundHandler(), chatHandlerAccounts{}, chat, chatHandlerAssistant{}, nil)
 }
 
 type handlerChunks struct{}

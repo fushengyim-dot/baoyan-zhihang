@@ -85,6 +85,9 @@ test('teacher assistant saves a versioned prompt and refuses without a body',asy
   if(path==='/api/v1/teacher/assistant/prompt'&&!options.method)return json({prompt:{body:'旧提示词',version:3}});
   if(path==='/api/v1/teacher/assistant/prompt'&&options.method==='PUT')return json({body:'新提示词',version:4});
   if(path==='/api/v1/teacher/assistant/skills')return json({items:[]});
+  if(path==='/api/v1/teacher/mcp/servers')return json({items:[{id:'s1',name:'campus-tools',base_url:'http://mcp-tools:8090',connected:false,has_token:true,tools:[]}]});
+  if(path==='/api/v1/teacher/mcp/servers/s1/connect')return json({id:'s1',name:'campus-tools',base_url:'http://mcp-tools:8090',connected:true,has_token:true,tools:[{name:'formula_hint',description:'思路提示',input_schema:{type:'object'}}]});
+  if(path==='/api/v1/teacher/mcp/calls')return json({items:[]});
   throw new Error(`unexpected ${path}`);
  };
  let view;

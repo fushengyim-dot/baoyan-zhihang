@@ -8,41 +8,718 @@ import (
 // apitest suite. It is served without authentication so reviewers can read it.
 const OpenAPIDocument = `{
   "openapi": "3.0.3",
-  "info": {"title": "保研智航 课程作业 API", "version": "0.0.2", "description": "第1–10课交付接口；除健康检查与文档外都需要 Bearer 或同站会话 Cookie。"},
-  "servers": [{"url": "/"}],
+  "info": {
+    "title": "保研智航 课程作业 API",
+    "version": "0.0.2",
+    "description": "第1–10课交付接口；除健康检查与文档外都需要 Bearer 或同站会话 Cookie。"
+  },
+  "servers": [
+    {
+      "url": "/"
+    }
+  ],
   "components": {
-    "securitySchemes": {"bearerAuth": {"type": "http", "scheme": "bearer"}},
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer"
+      }
+    },
     "schemas": {
-      "Error": {"type": "object", "properties": {"code": {"type": "string", "enum": ["OK","INVALID_ARGUMENT","UNAUTHORIZED","FORBIDDEN","NOT_FOUND","METHOD_NOT_ALLOWED","VECTOR_DISABLED","DEPENDENCY_UNAVAILABLE","IDEMPOTENCY_CONFLICT"]}, "data": {"nullable": true}, "message": {"type": "string"}}},
-      "Session": {"type": "object", "properties": {"id": {"type": "string"}, "title": {"type": "string"}, "created_at": {"type": "string"}, "updated_at": {"type": "string"}}},
-      "Citation": {"type": "object", "properties": {"ordinal": {"type": "integer"}, "chunk_id": {"type": "string"}, "document_id": {"type": "string"}, "title": {"type": "string"}, "heading_path": {"type": "string"}, "sequence": {"type": "integer"}, "excerpt": {"type": "string"}, "score": {"type": "number"}, "retrievers": {"type": "array", "items": {"type": "string"}}}},
-      "ChatEvent": {"type": "object", "description": "SSE data 帧：meta 先于任何正文，随后 delta，最后 done 或 error。", "properties": {"type": {"type": "string", "enum": ["meta","delta","done","error"]}, "meta": {"type": "object"}, "delta": {"type": "string"}, "done": {"type": "object"}, "error": {"type": "string"}}}
+      "Error": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "data": {
+            "nullable": true
+          },
+          "message": {
+            "type": "string"
+          }
+        }
+      },
+      "Session": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        }
+      },
+      "Citation": {
+        "type": "object",
+        "properties": {
+          "ordinal": {
+            "type": "integer"
+          },
+          "chunk_id": {
+            "type": "string"
+          },
+          "document_id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "heading_path": {
+            "type": "string"
+          },
+          "excerpt": {
+            "type": "string"
+          },
+          "score": {
+            "type": "number"
+          }
+        }
+      },
+      "ChatEvent": {
+        "type": "object",
+        "description": "SSE data 帧：meta 先于正文，随后 delta，最后 done 或 error。",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "meta",
+              "delta",
+              "done",
+              "error"
+            ]
+          },
+          "meta": {
+            "type": "object"
+          },
+          "delta": {
+            "type": "string"
+          },
+          "done": {
+            "type": "object"
+          },
+          "error": {
+            "type": "string"
+          }
+        }
+      }
     }
   },
   "paths": {
-    "/health": {"get": {"summary": "健康检查（免认证）", "security": [], "responses": {"200": {"description": "依赖连通状态"}, "503": {"description": "依赖不可用"}}}},
-    "/api/v1/sessions": {"post": {"summary": "登录并获取会话令牌", "security": [], "requestBody": {"required": true, "content": {"application/json": {"schema": {"type": "object", "required": ["username","password"], "properties": {"username": {"type": "string"}, "password": {"type": "string"}}}}}}, "responses": {"200": {"description": "登录成功，返回角色与令牌"}, "401": {"description": "账号或密码错误", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}}, "503": {"description": "依赖不可用"}}}},
-    "/api/v1/knowledge/search": {"post": {"summary": "三模式资料检索", "security": [{"bearerAuth": []}], "requestBody": {"required": true, "content": {"application/json": {"schema": {"type": "object", "required": ["query"], "properties": {"query": {"type": "string", "maxLength": 200}, "mode": {"type": "string", "enum": ["keyword","vector","hybrid"], "default": "hybrid"}, "top_k": {"type": "integer", "minimum": 1, "maximum": 20, "default": 4}}}}}}, "responses": {"200": {"description": "按编号排列的引用"}, "400": {"description": "参数非法"}, "401": {"description": "未登录"}, "403": {"description": "VECTOR_DISABLED：向量检索未启用，改用关键词"}, "503": {"description": "DEPENDENCY_UNAVAILABLE：向量服务不可用，不伪造分数"}}}},
-    "/api/v1/knowledge/chunks/{chunk_id}": {"get": {"summary": "读取引用片段原文", "security": [{"bearerAuth": []}], "parameters": [{"name": "chunk_id", "in": "path", "required": true, "schema": {"type": "string"}}], "responses": {"200": {"description": "片段正文与定位"}, "404": {"description": "不存在或不在当前范围"}}}},
+    "/health": {
+      "get": {
+        "summary": "健康检查（免认证）",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "依赖连通状态"
+          },
+          "503": {
+            "description": "依赖不可用"
+          }
+        }
+      }
+    },
+    "/api/v1/sessions": {
+      "post": {
+        "summary": "登录并获取会话令牌",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "username",
+                  "password"
+                ],
+                "properties": {
+                  "username": {
+                    "type": "string"
+                  },
+                  "password": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "登录成功"
+          },
+          "401": {
+            "description": "账号或密码错误"
+          },
+          "503": {
+            "description": "依赖不可用"
+          }
+        }
+      }
+    },
+    "/api/v1/knowledge/search": {
+      "post": {
+        "summary": "三模式资料检索",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "query"
+                ],
+                "properties": {
+                  "query": {
+                    "type": "string",
+                    "maxLength": 200
+                  },
+                  "mode": {
+                    "type": "string",
+                    "enum": [
+                      "keyword",
+                      "vector",
+                      "hybrid"
+                    ]
+                  },
+                  "top_k": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 20
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "按编号排列的引用"
+          },
+          "400": {
+            "description": "参数非法"
+          },
+          "401": {
+            "description": "未登录"
+          },
+          "403": {
+            "description": "VECTOR_DISABLED"
+          },
+          "503": {
+            "description": "DEPENDENCY_UNAVAILABLE"
+          }
+        }
+      }
+    },
+    "/api/v1/knowledge/chunks/{chunk_id}": {
+      "get": {
+        "summary": "读取引用片段原文",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "chunk_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "片段正文"
+          },
+          "404": {
+            "description": "不存在或不在当前范围"
+          }
+        }
+      }
+    },
     "/api/v1/teacher/assistant/prompt": {
-      "get": {"summary": "读取当前提示词版本", "security": [{"bearerAuth": []}], "responses": {"200": {"description": "提示词或 null"}, "403": {"description": "非教师"}}},
-      "put": {"summary": "教师设置提示词并生成新版本", "security": [{"bearerAuth": []}], "requestBody": {"required": true, "content": {"application/json": {"schema": {"type": "object", "required": ["body"], "properties": {"body": {"type": "string", "maxLength": 4000}}}}}}, "responses": {"200": {"description": "新版本"}, "400": {"description": "参数非法"}, "403": {"description": "非教师"}}}
+      "get": {
+        "summary": "读取当前提示词版本",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "提示词或 null"
+          },
+          "403": {
+            "description": "非教师"
+          }
+        }
+      },
+      "put": {
+        "summary": "教师设置提示词并生成新版本",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "body"
+                ],
+                "properties": {
+                  "body": {
+                    "type": "string",
+                    "maxLength": 4000
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "新版本"
+          },
+          "400": {
+            "description": "参数非法"
+          },
+          "403": {
+            "description": "非教师"
+          }
+        }
+      }
     },
     "/api/v1/teacher/assistant/skills": {
-      "get": {"summary": "列出教师自己的技能", "security": [{"bearerAuth": []}], "responses": {"200": {"description": "技能列表"}, "403": {"description": "非教师"}}},
-      "post": {"summary": "保存技能（guidance 为解题引导）", "security": [{"bearerAuth": []}], "requestBody": {"required": true, "content": {"application/json": {"schema": {"type": "object", "required": ["name","body"], "properties": {"name": {"type": "string"}, "category": {"type": "string", "enum": ["guidance","grading","explanation"]}, "description": {"type": "string"}, "body": {"type": "string"}, "tools": {"type": "array", "items": {"type": "string"}}}}}}, "responses": {"201": {"description": "已保存"}, "400": {"description": "参数非法"}, "403": {"description": "非教师"}}}
+      "get": {
+        "summary": "列出教师自己的技能",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "技能列表"
+          },
+          "403": {
+            "description": "非教师"
+          }
+        }
+      },
+      "post": {
+        "summary": "保存技能（tools 支持 工具名@服务器名）",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "name",
+                  "body"
+                ],
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "category": {
+                    "type": "string",
+                    "enum": [
+                      "guidance",
+                      "grading",
+                      "explanation"
+                    ]
+                  },
+                  "description": {
+                    "type": "string"
+                  },
+                  "body": {
+                    "type": "string"
+                  },
+                  "tools": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "已保存"
+          },
+          "400": {
+            "description": "格式/工具引用非法或服务器未连接"
+          },
+          "403": {
+            "description": "非教师"
+          }
+        }
+      }
     },
     "/api/v1/chat/sessions": {
-      "get": {"summary": "列出本人会话", "security": [{"bearerAuth": []}], "responses": {"200": {"description": "会话列表"}, "403": {"description": "非学生"}}},
-      "post": {"summary": "新建会话", "security": [{"bearerAuth": []}], "requestBody": {"required": true, "content": {"application/json": {"schema": {"type": "object", "properties": {"title": {"type": "string", "maxLength": 120}}}}}}, "responses": {"201": {"description": "会话"}, "400": {"description": "参数非法"}}}
+      "get": {
+        "summary": "列出本人会话",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "会话列表"
+          },
+          "403": {
+            "description": "非学生"
+          }
+        }
+      },
+      "post": {
+        "summary": "新建会话",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "type": "string",
+                    "maxLength": 120
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "会话"
+          },
+          "400": {
+            "description": "参数非法"
+          }
+        }
+      }
     },
-    "/api/v1/chat/sessions/{session_id}": {"get": {"summary": "读取本人会话", "security": [{"bearerAuth": []}], "parameters": [{"name": "session_id", "in": "path", "required": true, "schema": {"type": "string"}}], "responses": {"200": {"description": "会话"}, "403": {"description": "非学生"}, "404": {"description": "会话不存在或不属于当前账号"}}}},
+    "/api/v1/chat/sessions/{session_id}": {
+      "get": {
+        "summary": "读取本人会话",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "session_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "会话"
+          },
+          "404": {
+            "description": "不存在或不属于当前账号"
+          }
+        }
+      }
+    },
     "/api/v1/chat/sessions/{session_id}/messages": {
-      "get": {"summary": "读取会话消息（含引用）", "security": [{"bearerAuth": []}], "parameters": [{"name": "session_id", "in": "path", "required": true, "schema": {"type": "string"}}], "responses": {"200": {"description": "消息列表"}, "404": {"description": "会话不存在"}}},
-      "post": {"summary": "发送一条消息并以 SSE 流式接收回答", "description": "先发送 meta（含 citations 与 skills），再发送 delta 正文，最后 done；无证据时 meta.evidence_missing=true 且不调用模型。", "security": [{"bearerAuth": []}], "parameters": [{"name": "session_id", "in": "path", "required": true, "schema": {"type": "string"}}], "requestBody": {"required": true, "content": {"application/json": {"schema": {"type": "object", "required": ["question"], "properties": {"question": {"type": "string", "maxLength": 400}}}}}}, "responses": {"200": {"description": "text/event-stream，每帧 data 为 ChatEvent JSON", "content": {"text/event-stream": {"schema": {"$ref": "#/components/schemas/ChatEvent"}}}}, "400": {"description": "参数非法"}, "404": {"description": "会话不存在"}}}
+      "get": {
+        "summary": "读取会话消息（含引用）",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "session_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "消息列表"
+          },
+          "404": {
+            "description": "会话不存在"
+          }
+        }
+      },
+      "post": {
+        "summary": "发送一条消息并以 SSE 流式接收回答",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "session_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "question"
+                ],
+                "properties": {
+                  "question": {
+                    "type": "string",
+                    "maxLength": 400
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "text/event-stream",
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatEvent"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "参数非法"
+          },
+          "404": {
+            "description": "会话不存在"
+          }
+        }
+      }
     },
-    "/openapi.json": {"get": {"summary": "本文件", "security": [], "responses": {"200": {"description": "OpenAPI 文档"}}}},
-    "/docs": {"get": {"summary": "Swagger 页面", "security": [], "responses": {"200": {"description": "HTML"}}}}
+    "/api/v1/teacher/mcp/servers": {
+      "get": {
+        "summary": "列出本人登记的工具服务（不含令牌）",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "列表，含 has_token 标记"
+          },
+          "403": {
+            "description": "非教师"
+          }
+        }
+      },
+      "post": {
+        "summary": "登记工具服务（名称 + Base URL）",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "name",
+                  "base_url"
+                ],
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "base_url": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "已登记"
+          },
+          "400": {
+            "description": "名称或地址非法"
+          }
+        }
+      }
+    },
+    "/api/v1/teacher/mcp/servers/{server_id}/connect": {
+      "post": {
+        "summary": "连接：握手 + 工具发现",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "server_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "已连接并替换工具清单"
+          },
+          "404": {
+            "description": "服务器不存在"
+          },
+          "502": {
+            "description": "握手或发现失败"
+          }
+        }
+      }
+    },
+    "/api/v1/teacher/mcp/servers/{server_id}/disconnect": {
+      "post": {
+        "summary": "断开：清空清单并禁止调用",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "server_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "已断开"
+          },
+          "404": {
+            "description": "服务器不存在"
+          }
+        }
+      }
+    },
+    "/api/v1/teacher/mcp/servers/{server_id}": {
+      "delete": {
+        "summary": "删除工具服务",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "server_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "已删除"
+          }
+        }
+      }
+    },
+    "/api/v1/teacher/mcp/calls": {
+      "get": {
+        "summary": "查看本人范围内的工具调用记录（默认 50 条上限）",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "tool/server/status/actor/session/turn/time"
+          },
+          "403": {
+            "description": "非教师"
+          }
+        }
+      }
+    },
+    "/openapi.json": {
+      "get": {
+        "summary": "本文件",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "OpenAPI 文档"
+          }
+        }
+      }
+    },
+    "/docs": {
+      "get": {
+        "summary": "Swagger 页面",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "HTML"
+          }
+        }
+      }
+    }
   }
 }`
 

@@ -39,6 +39,8 @@ services:
       CHAT_API_KEY: ${CHAT_API_KEY:-}
       CHAT_TIMEOUT_SECONDS: ${CHAT_TIMEOUT_SECONDS:-60}
       CHAT_MAX_TOKENS: ${CHAT_MAX_TOKENS:-1024}
+      MCP_AUTH_TOKEN: ${MCP_AUTH_TOKEN:-}
+      MCP_TOKEN_KEY: ${MCP_TOKEN_KEY:-}
     depends_on: [mysql, qdrant]
     read_only: true
     cap_drop: [ALL]
@@ -71,3 +73,11 @@ services:
 volumes:
   mysql-data:
   qdrant-data:
+
+  mcp-tools:
+    build:
+      context: ./mcp-server
+    environment:
+      MCP_AUTH_TOKEN: ${MCP_AUTH_TOKEN:?required}
+    read_only: true
+    networks: [internal]

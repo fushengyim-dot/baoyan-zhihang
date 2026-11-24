@@ -128,11 +128,15 @@ func run() error {
 				return err
 			}
 			assistant := adapter.AssistantStore{DB: db}
+			mcpStore := adapter.MCPStore{DB: db, TokenKey: []byte(c.MCPTokenKey)}
+			mcpRegistry := service.MCPRegistry{Store: mcpStore, Client: adapter.NewMCPClient(10 * time.Second), Token: c.MCPAuthToken, MaxCalls: 2, MaxTurns: 1}
 			chatSvc := service.Chat{
 				Sessions: adapter.ChatStore{DB: db}, Assistant: assistant,
-				Retrieval: retrieval, Gateway: chatGateway, MaxTokens: c.ChatMaxTokens,
+				Retrieval: retrieval, Gateway: chatGateway, Planner: chatGateway,
+				MCP: &mcpRegistry, MaxTokens: c.ChatMaxTokens, MaxToolCalls: 2,
 			}
-			baseHandler = handler.WithChat(baseHandler, accounts, chatSvc, assistant, logger)
+			baseHandler = handler.WithChat(baseHandler, accounts, chatSvc, assistant, &mcpRegistry, logger)
+			baseHandler = handler.WithMCP(baseHandler, accounts, mcpRegistry, logger)
 		}
 		if c.TeacherSourceDir != "" {
 			pdf, err := adapter.NewTeacherPDF()

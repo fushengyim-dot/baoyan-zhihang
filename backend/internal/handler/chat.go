@@ -36,7 +36,7 @@ type chatAccounts interface {
 
 // WithChat mounts the lesson-5 assistant APIs: teacher prompts and skills,
 // student sessions, and the streaming answer endpoint.
-func WithChat(next http.Handler, accounts chatAccounts, chat service.Chat, assistant repository.AssistantStore, loggers ...*slog.Logger) http.Handler {
+func WithChat(next http.Handler, accounts chatAccounts, chat service.Chat, assistant repository.AssistantStore, registry *service.MCPRegistry, loggers ...*slog.Logger) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		path := r.URL.Path
 		switch {
@@ -68,11 +68,11 @@ func WithChat(next http.Handler, accounts chatAccounts, chat service.Chat, assis
 			n3JSON(w, http.StatusUnauthorized, "UNAUTHORIZED", nil)
 			return
 		}
-		handleChatRoute(w, r, actor, role, chat, assistant, status)
+		handleChatRoute(w, r, actor, role, chat, assistant, registry, status)
 	})
 }
 
-func handleChatRoute(w http.ResponseWriter, r *http.Request, actor, role string, chat service.Chat, assistant repository.AssistantStore, status *n3StatusWriter) {
+func handleChatRoute(w http.ResponseWriter, r *http.Request, actor, role string, chat service.Chat, assistant repository.AssistantStore, registry *service.MCPRegistry, status *n3StatusWriter) {
 	path := r.URL.Path
 	switch {
 	case path == "/api/v1/teacher/assistant/prompt":
@@ -137,6 +137,17 @@ func handleChatRoute(w http.ResponseWriter, r *http.Request, actor, role string,
 			if !n3Decode(w, r, &in) || !validSkillInput(in.Name, in.Category, in.Body) {
 				n3JSON(w, http.StatusBadRequest, "INVALID_ARGUMENT", nil)
 				return
+			}
+			if len(in.Tools) > 0 && registry != nil {
+				var refs []string
+				if err := json.Unmarshal(in.Tools, &refs); err != nil {
+					n3JSON(w, http.StatusBadRequest, "INVALID_ARGUMENT", nil)
+					return
+				}
+				if err := registry.ValidateToolRefs(r.Context(), actor, refs); err != nil {
+					n3JSON(w, http.StatusBadRequest, "INVALID_ARGUMENT", map[string]string{"reason": err.Error()})
+					return
+				}
 			}
 			skill, err := assistant.SaveSkill(r.Context(), repository.AssistantSkill{
 				TeacherID: actor, Name: in.Name, Category: in.Category,

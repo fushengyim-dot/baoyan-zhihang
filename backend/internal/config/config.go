@@ -22,6 +22,7 @@ type Config struct {
 	ChatEnabled                                                                                         bool
 	ChatBaseURL, ChatModel, ChatAPIKey                                                                  string
 	ChatTimeoutSeconds, ChatMaxTokens                                                                   int
+	MCPAuthToken, MCPTokenKey                                                                           string
 }
 
 func Load(get func(string) string) (Config, error) {
@@ -37,6 +38,11 @@ func Load(get func(string) string) (Config, error) {
 	}
 	if err := loadChatConfig(&c, get); err != nil {
 		return Config{}, err
+	}
+	c.MCPAuthToken = strings.TrimSpace(get("MCP_AUTH_TOKEN"))
+	c.MCPTokenKey = strings.TrimSpace(get("MCP_TOKEN_KEY"))
+	if c.MCPTokenKey != "" && len(c.MCPTokenKey) != 32 && len(c.MCPTokenKey) != 64 {
+		return Config{}, fmt.Errorf("invalid configuration: MCP_TOKEN_KEY")
 	}
 	flag := strings.ToLower(strings.TrimSpace(get("SYNTHETIC_AUTH_ENABLED")))
 	if flag != "" && flag != "true" && flag != "false" {

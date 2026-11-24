@@ -166,3 +166,82 @@ func (s *chatSSEStream) Usage() (int, int) {
 }
 
 func (s *chatSSEStream) Close() error { return s.body.Close() }
+
+// Plan asks the model which tools to call. Only one planning round is used so
+// the answer path always terminates.
+func (g *ChatGateway) Plan(ctx context.Context, in repository.ChatRequest, tools []repository.ToolDeclaration) ([]repository.ProposedToolCall, error) {
+	if len(tools) == 0 {
+		return nil, nil
+	}
+	type function struct {
+		Name        string          `json:"name"`
+		Description string          `json:"description"`
+		Parameters  json.RawMessage `json:"parameters"`
+	}
+	declarations := make([]map[string]any, 0, len(tools))
+	for _, tool := range tools {
+		var schema json.RawMessage
+		if json.Valid([]byte(tool.InputSchema)) {
+			schema = json.RawMessage(tool.InputSchema)
+		} else {
+			schema = json.RawMessage(`{"type":"object","properties":{}}`)
+		}
+		declarations = append(declarations, map[string]any{"type": "function", "function": function{Name: tool.FunctionName, Description: tool.Description, Parameters: schema}})
+	}
+	messages := make([]map[string]string, 0, len(in.Messages)+1)
+	if strings.TrimSpace(in.System) != "" {
+		messages = append(messages, map[string]string{"role": "system", "content": in.System})
+	}
+	for _, turn := range in.Messages {
+		messages = append(messages, map[string]string{"role": turn.Role, "content": turn.Content})
+	}
+	body, err := json.Marshal(map[string]any{"model": g.model, "messages": messages, "tools": declarations, "tool_choice": "auto", "max_tokens": 256})
+	if err != nil {
+		return nil, errors.New("could not prepare tool planning request")
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, g.baseURL+"/chat/completions", bytes.NewReader(body))
+	if err != nil {
+		return nil, errors.New("could not prepare tool planning request")
+	}
+	req.Header.Set("Authorization", "Bearer "+g.apiKey)
+	req.Header.Set("Content-Type", "application/json")
+	resp, err := g.client.Do(req)
+	if err != nil {
+		return nil, fmt.Errorf("tool planning request failed: %w", err)
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, 1<<20))
+		return nil, fmt.Errorf("tool planning returned %d", resp.StatusCode)
+	}
+	var out struct {
+		Choices []struct {
+			Message struct {
+				ToolCalls []struct {
+					Function struct {
+						Name      string `json:"name"`
+						Arguments string `json:"arguments"`
+					} `json:"function"`
+				} `json:"tool_calls"`
+			} `json:"message"`
+		} `json:"choices"`
+	}
+	if err := json.NewDecoder(io.LimitReader(resp.Body, 1<<20)).Decode(&out); err != nil {
+		return nil, errors.New("tool planning response is invalid")
+	}
+	byName := map[string]string{}
+	for _, tool := range tools {
+		byName[tool.FunctionName] = tool.Ref
+	}
+	var calls []repository.ProposedToolCall
+	for _, choice := range out.Choices {
+		for _, call := range choice.Message.ToolCalls {
+			ref, ok := byName[call.Function.Name]
+			if !ok {
+				continue
+			}
+			calls = append(calls, repository.ProposedToolCall{FunctionName: call.Function.Name, Arguments: call.Function.Arguments, Ref: ref})
+		}
+	}
+	return calls, nil
+}
