@@ -335,6 +335,9 @@ func streamChatAnswer(w http.ResponseWriter, r *http.Request, actor, sessionID s
 			"session", sessionID,
 		)
 	}
+	if err != nil && logger != nil {
+		logger.Error("chat answer failed", "module", "chat", "error", err.Error(), "session", sessionID)
+	}
 	if err == nil {
 		return
 	}

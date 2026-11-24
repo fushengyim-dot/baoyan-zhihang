@@ -22,6 +22,9 @@ func OpenMySQL(c config.Config) (*sql.DB, error) {
 	cfg.Net = "tcp"
 	cfg.Addr = net.JoinHostPort(c.MySQLHost, c.MySQLPort)
 	cfg.DBName = c.MySQLDatabase
+	// Scan DATETIME/TIMESTAMP columns straight into time.Time; without this the
+	// driver hands back []byte and any struct scan of created_at fails.
+	cfg.ParseTime = true
 	cfg.Timeout = 2 * time.Second
 	cfg.ReadTimeout = 2 * time.Second
 	cfg.WriteTimeout = 2 * time.Second

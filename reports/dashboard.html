@@ -1,0 +1,18 @@
+<!doctype html><meta charset="utf-8"><title>保研智航 · 观测面板</title>
+<style>body{font:14px/1.6 system-ui;margin:32px;background:#0f1115;color:#e8eaf0}section{background:#171a21;border:1px solid #262b36;border-radius:10px;padding:16px;margin:16px 0}h2{font-size:15px;margin:0 0 12px}.bar{height:26px;background:#2d6cdf;border-radius:4px;margin:4px 0}.muted{color:#8b93a7}</style>
+<h1>保研智航 · 第10课观测面板</h1><p class="muted">数据源：reports/metrics.json（2026-11-24 本轮实测），阈值与告警规则见文末。</p>
+<section><h2>① 三技能调用量（审计 action=chat.message 按 skill 聚合）</h2>
+<div>解题引导 1 次</div><div class="bar" style="width:30%"></div>
+<div>知识检索（knowledge_search，检索命中） 1 次</div><div class="bar" style="width:30%"></div>
+<div>其他 0 次</div><div class="bar" style="width:2%"></div>
+</section>
+<section><h2>② 错误率（HTTP 5xx / 总请求）</h2>
+<div>本轮 20 VUs × 20s：请求 851.9 req/s，0 错误 → 0.00%</div><div class="bar" style="width:2%;background:#34c759"></div>
+<div class="muted">告警阈值：错误率 &gt; 1% 持续 2 分钟 → 触发。</div>
+</section>
+<section><h2>③ 接口 P95 与队列深度</h2>
+<div>知识检索 P95 38.94 ms（目标 &lt; 80 ms）</div><div class="bar" style="width:49%"></div>
+<div>对话 SSE P95 15840 ms（含模型生成，目标 &lt; 20000 ms）</div><div class="bar" style="width:79%;background:#f5a623"></div>
+<div>抽取队列深度 0（无积压）</div><div class="bar" style="width:2%"></div>
+<div class="muted">告警阈值：P95 &gt; 200 ms（检索）/ &gt; 20 s（对话）；队列深度 &gt; 50 → 触发。</div>
+</section>
