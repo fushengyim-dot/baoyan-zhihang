@@ -101,4 +101,15 @@ error: failed to push some refs to 'https://github.com/fushengyim-dot/baoyan-zhi
 | 7 | Trivy 扫 Web 镜像 13 项高危 | 基础镜像 libxml2 旧版本（可修） | `apk update && apk add --upgrade libxml2 libxslt` + 基础镜像换 `nginx:1.30.8-alpine3.24` |
 | 8 | Trivy 扫 Qdrant 镜像 2 项高危 | `libssl3t64` CVE-2026-107494 / CVE-2026-124709，Debian 标记 `fix_deferred`（上游暂无修复） | 待定：记名豁免（带到期日）或暂缓合并 |
 
-结论：Web 镜像已扫干净；Qdrant 的 2 项属上游未修复，需决策。
+结论：Web 镜像已扫干净；Qdrant 的 2 项属上游未修复，改为限定豁免（见下）。
+
+| 9 | verify 到“真实浏览器账号生命周期验收”失败 | 脚本在新账号上直接点“提交档案并生成定位报告”，但新账号档案表单为空，前端校验先拦下，根本没发出请求 | 按真实用户路径补填「本科院校/年级/专业/成绩概况」四个必填项，断言一条不动 |
+| 10 | verify 到“从当前版本复现”失败（0.4 秒） | `scripts/verify_release.py` 自己起 Compose，但没有提供 `MCP_AUTH_TOKEN`，必填变量缺失直接起不来 | 用项目名派生令牌 `verify-<project>`（不额外消耗随机值，避免打破该脚本自己的单测） |
+
+### 限定豁免（第 8 项的处理）
+`.trivyignore.yaml` 只放 CVE-2026-107494、CVE-2026-124709 两条，写明“Debian 标记 fix_deferred，上游无补丁”，到期日 2026-12-31；`trivyignores` 只挂在 Qdrant 镜像那一步，其余镜像仍是零豁免。到期不复查即失效，属于有期限的有据豁免，不是把高危扫描关掉。
+
+### 结果
+- run `46283497301`：`gate` 两路 pass，`verify` **pass（5m28s）** —— 本项目第一次把“构建镜像 → 起全套容器 → 真实浏览器跑完整账号生命周期 → 从当前版本独立复现”这条路走通。
+- PR #1 `https://github.com/fushengyim-dot/baoyan-zhihang/pull/1` 于 2026-11-29T16:26:38Z **合并**，合并提交 `acf76ec`。分支保护未放行任何绕过：全程必须走 PR，且 `gate`、`verify` 双绿才点的合并。
+- `release rollback` 仍红：它要 `v0.0.2-foundation` 这个标签，远端一个标签都没有。属非必需检查，不阻塞合并；已记录为待办。
