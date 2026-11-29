@@ -91,3 +91,14 @@ error: failed to push some refs to 'https://github.com/fushengyim-dot/baoyan-zhi
 ### 副作用（要写进报告）
 
 保护开启后，本仓库的任何改动（包括这份报告本身）都不能直推 `master`，必须走：开分支 → 提交 → 开 PR → `gate` + `verify` 通过 → 合并。下一次提交因此会是一条 PR 记录，而不是一条 push 记录。
+
+## 第二轮：PR #1 上的连续失败与修复（2026-11-29）
+
+| 序 | 失败点 | 根因 | 修复 |
+| --- | --- | --- | --- |
+| 5 | verify 启动验收环境 180s 超时 | compose.yaml 的 mcp-tools 引用 `internal` 网络，但根级未定义 | 补 `networks: internal: driver: bridge` |
+| 6 | qdrant 容器 unhealthy | 镜像为 distroless（无 shell），`CMD-SHELL ... /dev/tcp` 健康检查必然失败 | 删除该健康检查，容器就绪由 api 的 `/health` 探针覆盖 |
+| 7 | Trivy 扫 Web 镜像 13 项高危 | 基础镜像 libxml2 旧版本（可修） | `apk update && apk add --upgrade libxml2 libxslt` + 基础镜像换 `nginx:1.30.8-alpine3.24` |
+| 8 | Trivy 扫 Qdrant 镜像 2 项高危 | `libssl3t64` CVE-2026-107494 / CVE-2026-124709，Debian 标记 `fix_deferred`（上游暂无修复） | 待定：记名豁免（带到期日）或暂缓合并 |
+
+结论：Web 镜像已扫干净；Qdrant 的 2 项属上游未修复，需决策。

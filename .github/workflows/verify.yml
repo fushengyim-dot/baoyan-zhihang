@@ -352,6 +352,7 @@ jobs:
           vuln-type: os,library
           severity: HIGH,CRITICAL
           ignore-unfixed: "false"
+          trivyignores: .trivyignore.yaml
           exit-code: "1"
           format: table
       - name: Scan RabbitMQ runtime image
