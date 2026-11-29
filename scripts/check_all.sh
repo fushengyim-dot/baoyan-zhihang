@@ -20,11 +20,11 @@ run_checks() {
   step "密钥零命中" python3 scripts/check_secrets.py
   step "架构约束" python3 scripts/check_architecture.py
   step "变异检查" python3 scripts/check_mutations.py
-  step "后端测试" bash -c 'cd backend && go test -shuffle=on ./...'
-  step "后端静态检查" bash -c 'cd backend && go vet ./...'
-  step "工具服务测试" bash -c 'cd mcp-server && go test ./...'
-  step "前端测试" bash -c 'cd frontend && npm test'
-  step "前端构建" bash -c 'cd frontend && npm run build'
+  step "后端测试" sh -c 'cd backend && go test -shuffle=on ./...'
+  step "后端静态检查" sh -c 'cd backend && go vet ./...'
+  step "工具服务测试" sh -c 'cd mcp-server && go test ./...'
+  step "前端测试" sh -c 'cd frontend && npm test'
+  step "前端构建" sh -c 'cd frontend && npm run build'
 }
 
 if [ "${1:-}" = "--inner" ]; then
