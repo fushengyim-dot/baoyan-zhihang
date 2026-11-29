@@ -29,7 +29,7 @@ def main():
                MYSQL_HOST="mysql", MYSQL_PORT="3306", MYSQL_DATABASE="verification",
                MYSQL_USER="verification", MYSQL_PASSWORD=password, MYSQL_ROOT_PASSWORD=root_password,
                QDRANT_URL="http://qdrant:6333", API_UPSTREAM="api:8080",
-               MCP_AUTH_TOKEN="verify-" + secrets.token_hex(16))
+               MCP_AUTH_TOKEN="verify-" + project)
     records = []
     refs = [args.previous, args.ref, args.previous] if args.previous else [args.ref]
     report = {"project": project, "port": args.port, "runs": records, "passed": False}
