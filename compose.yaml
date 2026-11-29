@@ -81,11 +81,6 @@ services:
     environment:
       QDRANT__TELEMETRY_DISABLED: "true"
     volumes: [qdrant-data:/qdrant/storage]
-    healthcheck:
-      test: ["CMD-SHELL", "timeout 2 bash -c '</dev/tcp/127.0.0.1/6333'"]
-      interval: 5s
-      timeout: 4s
-      retries: 30
   mcp-tools:
     build: ./mcp-server
     environment:
