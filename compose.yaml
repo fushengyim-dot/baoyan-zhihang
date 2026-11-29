@@ -100,3 +100,7 @@ services:
 volumes:
   mysql-data:
   qdrant-data:
+
+networks:
+  internal:
+    driver: bridge
