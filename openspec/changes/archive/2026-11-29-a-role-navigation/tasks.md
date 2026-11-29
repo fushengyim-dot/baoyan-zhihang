@@ -18,3 +18,7 @@
 - [x] 4.1 `make check` 全绿（本机九项 PASSED；CI run 46274766291 success）
 - [x] 4.2 三查：接口入口（谁在调）、业务逻辑（角色判断分支）、错误处理（403 与 401 的区分）
 - [x] 4.3 写 `reports/review-04.md`
+
+## 5. 归档
+- [x] 5.1 change 目录移入 `openspec/changes/archive/`
+- [x] 5.2 Requirement 并入 `openspec/specs/role-scoped-navigation/spec.md` 基线
