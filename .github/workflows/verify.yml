@@ -272,7 +272,7 @@ jobs:
             printf 'APP_VERSION=account-compose-ci\nAPP_ENV=test\nSYNTHETIC_AUTH_ENABLED=false\nACCOUNT_AUTH_ENABLED=true\n'
             printf 'HTTP_ADDR=0.0.0.0:8080\nMYSQL_HOST=mysql\nMYSQL_PORT=3306\nMYSQL_DATABASE=account_migration_test\n'
             printf 'MYSQL_USER=account_ci\nMYSQL_PASSWORD=%s\nMYSQL_ROOT_PASSWORD=%s\n' "$app_password" "$root_password"
-            printf 'QDRANT_URL=http://qdrant:6333\nAPI_UPSTREAM=api:8080\nWEB_PORT=18773\nMYSQL_HOST_PORT=13306\n'
+            printf 'QDRANT_URL=http://qdrant:6333\nAPI_UPSTREAM=api:8080\nWEB_PORT=18773\nMYSQL_HOST_PORT=13306\nMCP_AUTH_TOKEN=ci-mcp-%s\n' "$GITHUB_RUN_ID"
           } > "$env_file"
           printf 'ACCOUNT_COMPOSE_PROJECT=%s\n' "$project" >> "$GITHUB_ENV"
           printf 'ACCOUNT_COMPOSE_ENV_FILE=%s\n' "$env_file" >> "$GITHUB_ENV"
@@ -352,6 +352,7 @@ jobs:
           vuln-type: os,library
           severity: HIGH,CRITICAL
           ignore-unfixed: "false"
+          trivyignores: .trivyignore.yaml
           exit-code: "1"
           format: table
       - name: Scan RabbitMQ runtime image

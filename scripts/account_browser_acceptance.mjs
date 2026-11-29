@@ -233,6 +233,11 @@ try {
   await waitForText("当前账号：" + username);
   assert.ok(hasResponse(200, "sessions"), "valid credentials did not sign in");
 
+  // 新注册账号的档案表单是空的；真实用户必须先填必填项，脚本按同样路径填写。
+  await typeByLabel("本科院校", "示例验收院校");
+  await typeByLabel("年级", "3");
+  await typeByLabel("专业", "计算机");
+  await typeByLabel("成绩 / 排名概况", "验收成绩区间B");
   await pressEnterOnButton("提交档案并生成定位报告");
   const resultDeadline = Date.now() + 20000;
   while (Date.now() < resultDeadline && !(await evaluate("Boolean(document.querySelector('pre')?.innerText.trim())"))) await sleep(200);

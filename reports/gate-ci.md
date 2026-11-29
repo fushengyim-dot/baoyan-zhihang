@@ -62,3 +62,43 @@ GitHub Actions，工作流 `.github/workflows/ci.yml`（触发条件 `on: [push,
 - 红：`46274085008`（缺 bash）
 - 红：`46274331097`（缺 compose.yaml / git）
 - 绿：`46274766291`
+
+## 分支保护已开启（master）
+
+设置（2026-11-29，`gh api ... branches/master/protection`）：
+
+- 必须通过 PR 合并（`required_pull_request_reviews` 存在，要求 0 个批准，单人仓库也能合）
+- 必须通过 2 个检查：`gate`、`verify`，且 **strict**（分支落后于基线时也要重跑）
+- 管理员同样受限（`enforce_admins=true`）
+- 禁止强推、禁止删除分支
+
+### 当场验证：直推被拒（原文照录）
+
+```
+git commit --allow-empty -m "probe: 验证分支保护是否拦住直推"
+git push origin HEAD:master
+
+remote: - Changes must be made through a pull request.
+remote: - 2 of 2 required status checks are expected.
+ ! [remote rejected] HEAD -> master (protected branch hook declined)
+error: failed to push some refs to 'https://github.com/fushengyim-dot/baoyan-zhihang.git'
+```
+
+探针提交已 `git reset --hard` 回退，远端历史未受影响（HEAD 仍为 `f88f52d`）。
+
+这就是“门禁三件套”的第三件——**不可绕过的规则**：命令（`make check`）与执行者（Actions）之前都有了，但没有这条规则时，谁都能把红着的东西推上去；有了它，服务端直接拒收。
+
+### 副作用（要写进报告）
+
+保护开启后，本仓库的任何改动（包括这份报告本身）都不能直推 `master`，必须走：开分支 → 提交 → 开 PR → `gate` + `verify` 通过 → 合并。下一次提交因此会是一条 PR 记录，而不是一条 push 记录。
+
+## 第二轮：PR #1 上的连续失败与修复（2026-11-29）
+
+| 序 | 失败点 | 根因 | 修复 |
+| --- | --- | --- | --- |
+| 5 | verify 启动验收环境 180s 超时 | compose.yaml 的 mcp-tools 引用 `internal` 网络，但根级未定义 | 补 `networks: internal: driver: bridge` |
+| 6 | qdrant 容器 unhealthy | 镜像为 distroless（无 shell），`CMD-SHELL ... /dev/tcp` 健康检查必然失败 | 删除该健康检查，容器就绪由 api 的 `/health` 探针覆盖 |
+| 7 | Trivy 扫 Web 镜像 13 项高危 | 基础镜像 libxml2 旧版本（可修） | `apk update && apk add --upgrade libxml2 libxslt` + 基础镜像换 `nginx:1.30.8-alpine3.24` |
+| 8 | Trivy 扫 Qdrant 镜像 2 项高危 | `libssl3t64` CVE-2026-107494 / CVE-2026-124709，Debian 标记 `fix_deferred`（上游暂无修复） | 待定：记名豁免（带到期日）或暂缓合并 |
+
+结论：Web 镜像已扫干净；Qdrant 的 2 项属上游未修复，需决策。

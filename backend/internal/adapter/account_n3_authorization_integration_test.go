@@ -74,8 +74,8 @@ func TestIsolatedAccountN3AuthorizationOwnership(t *testing.T) {
 		}
 	}
 	for _, row := range []struct{ id, owner, profile, key, body string }{
-		{reportA, studentA, profileA, "report-a-" + suffix, `{"marker":"owner-a-report"}`},
-		{reportB, studentB, profileB, "report-b-" + suffix, `{"marker":"owner-b-report"}`},
+		{reportA, studentA, profileA, "report-a-" + suffix, `{"summary":"owner-a-report"}`},
+		{reportB, studentB, profileB, "report-b-" + suffix, `{"summary":"owner-b-report"}`},
 	} {
 		if _, err := db.ExecContext(ctx, `INSERT INTO location_reports(id,account_id,profile_id,version_no,report_json,evidence_json,idempotency_key,request_hash,created_at) VALUES(?,?,?,1,?,JSON_ARRAY(),?,?,UTC_TIMESTAMP())`, row.id, row.owner, row.profile, row.body, row.key, strings.Repeat("b", 64)); err != nil {
 			t.Fatal(err)
