@@ -7,9 +7,16 @@
 !scripts/**
 !deploy/
 !deploy/**
+!mcp-server/
+!mcp-server/**
+!compose.yaml
+!.env.example
+!.git/
+!.git/**
 **/node_modules
 **/dist
 **/.env*
-**/.git
 **/*.pem
 **/*.key
+!.git
+!.env.example
