@@ -25,7 +25,7 @@ export function TeacherDocuments(){
  async function publish(action){await act(async version=>{const data=await request(`${base}/${id}/${action}`,'POST',{version:review.version});if(version===session.current){setReview(data);setDirty(false);setResults(null);setNotice(action==='publish'?'资料已发布，可在下方检索。':'资料已撤回，不再出现在检索结果中。')}})}
  function edit(field,value){setReview({...review,[field]:value});setDirty(true)}
  return h('main',{className:'teacher-documents'},
-  h('header',null,h('h1',null,'资料管理'),h('p',{className:'muted'},'本地验收版本，请使用合成资料。提取文字须人工核对，上传不会自动发布。'),h('nav',null,h('a',{href:'/positioning'},'登录与账号管理'),' · ',h('a',{href:'/teacher-students'},'学生志愿方案'),' · ',h('a',{href:'/teacher-catalog'},'院校与导师资料'),' · ',h('a',{href:'/information'},'信息检索'))),
+  h('header',null,h('h1',null,'资料管理'),h('p',{className:'muted'},'本地验收版本，请使用合成资料。提取文字须人工核对，上传不会自动发布。'),h('nav',null,h('a',{href:'/positioning'},'登录与账号管理'),' · ',h('a',{href:'/teacher-students'},'学生志愿方案'),' · ',h('a',{href:'/teacher-catalog'},'院校与导师资料'),' · ',h('a',{href:'/knowledge'},'资料检索'),' · ',h('a',{href:'/chat'},'解题助手'),' · ',h('a',{href:'/information'},'信息检索'))),
    loading?h('p',{role:'status'},'正在检查登录状态…'):authError?h('section',null,h('p',{role:'alert'},authError),h('button',{onClick:revalidate},'重新检查登录')):!account?h('p',null,'请先登录，再返回本页。'):h(React.Fragment,null,
    h('p',null,`当前账号：${account.username}`),
    account.role==='teacher'?h('section',{'aria-label':'教师资料'},

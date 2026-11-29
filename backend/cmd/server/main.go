@@ -82,7 +82,7 @@ func run() error {
 	publicInfo := service.PublicInformation{Repository: syntheticPublicData, Now: time.Now}
 	publicInstitutions := service.PublicInstitutionDirectory{Repository: syntheticPublicData}
 	baseHandler := handler.WithOpenAPI(handler.NewWithPublicData(svc, publicInfo, publicInstitutions, logger))
-	accountStore := adapter.AccountStore{DB: db}
+	accountStore := &adapter.AccountStore{DB: db}
 	accounts := service.Accounts{Store: accountStore}
 	baseHandler = handler.WithTeacherCatalog(baseHandler, accounts, service.TeacherCatalog{Store: adapter.TeacherCatalogStore{DB: db}})
 	if c.SyntheticAuthEnabled {

@@ -35,7 +35,7 @@ func TestIsolatedAccountN3AuthorizationOwnership(t *testing.T) {
 	suffix := fmt.Sprintf("%d", time.Now().UnixNano())
 	studentA, studentB, teacher := "ownera-"+suffix, "ownerb-"+suffix, "ownert-"+suffix
 	userA, userB, teacherUser := "owner-a-"+suffix, "owner-b-"+suffix, "teacher-"+suffix
-	accounts := AccountStore{DB: db}
+	accounts := &AccountStore{DB: db}
 	defer func() {
 		for _, id := range []string{studentA, studentB, teacher} {
 			_ = accounts.DeleteAnyAccount(context.Background(), id)

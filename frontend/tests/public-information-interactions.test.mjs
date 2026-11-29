@@ -50,18 +50,4 @@ test('anonymous direct search stays usable when activity logging is denied',asyn
  await act(async()=>view.unmount());
 });
 
-test('published program and mentor catalog shows provenance and direct source link',async()=>{
- const calls=[];
- globalThis.fetch=async(path)=>{
-  calls.push(path);
-  if(path==='/api/v1/public-institutions')return response([]);
-  if(path==='/api/v1/public-catalog')return response([{id:'mentor-1',kind:'mentor',institution:'示例大学',college:'计算学院',name:'导师甲',summary:'公开研究方向',source_type:'public_case',source_title:'公开经验案例',source_url:'https://example.org/case'}]);
-  throw new Error(`unexpected request: ${path}`);
- };
- let view;await act(async()=>{view=TestRenderer.create(React.createElement(InformationPage));await tick()});
- await act(async()=>{button(view.root,'项目与导师').props.onClick();await tick()});
- const rendered=JSON.stringify(view.toJSON());assert.match(rendered,/导师甲/);assert.match(rendered,/个人公开案例线索/);assert.match(rendered,/公开经验案例/);assert.ok(calls.includes('/api/v1/public-catalog'));
- await act(async()=>view.unmount());
-});
-
 after(()=>{delete globalThis.fetch;delete globalThis.IS_REACT_ACT_ENVIRONMENT;});

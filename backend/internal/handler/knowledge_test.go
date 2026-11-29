@@ -64,27 +64,27 @@ func TestKnowledgeSearchRequiresSessionAndUsesServerActor(t *testing.T) {
 	if got := send("", `{"query":"计算机","mode":"keyword"}`); got.Code != http.StatusUnauthorized {
 		t.Fatalf("anonymous status=%d", got.Code)
 	}
-	if got := send("student-token", `{"query":"计算机","mode":"keyword"}`); got.Code != http.StatusOK || !strings.Contains(got.Body.String(), `"ordinal":1`) {
+	if got := send("teacher-token", `{"query":"计算机","mode":"keyword"}`); got.Code != http.StatusOK || !strings.Contains(got.Body.String(), `"ordinal":1`) {
 		t.Fatalf("student status=%d body=%s", got.Code, got.Body.String())
 	}
-	if stub.actor != "student-1" {
+	if stub.actor != "teacher-1" {
 		t.Fatalf("scope was not taken from the session: %q", stub.actor)
 	}
-	if got := send("student-token", `{"query":"计算机","mode":"keyword","actor":"student-2"}`); got.Code != http.StatusBadRequest {
+	if got := send("teacher-token", `{"query":"计算机","mode":"keyword","actor":"student-2"}`); got.Code != http.StatusBadRequest {
 		t.Fatalf("unknown field status=%d", got.Code)
 	}
-	if got := send("student-token", `{"query":"计算机","mode":"semantic"}`); got.Code != http.StatusBadRequest {
+	if got := send("teacher-token", `{"query":"计算机","mode":"semantic"}`); got.Code != http.StatusBadRequest {
 		t.Fatalf("invalid mode status=%d", got.Code)
 	}
-	if got := send("student-token", `{"query":"计算机","mode":"keyword"}`+`{"query":"x"}`, "Origin", "https://evil.example"); got.Code != http.StatusForbidden {
+	if got := send("teacher-token", `{"query":"计算机","mode":"keyword"}`+`{"query":"x"}`, "Origin", "https://evil.example"); got.Code != http.StatusForbidden {
 		t.Fatalf("cross-origin status=%d", got.Code)
 	}
-	if got := send("student-token", `{"query":"计算机","mode":"keyword"}`, "Origin", "http://example.com"); !strings.Contains(got.Body.String(), "c1") {
+	if got := send("teacher-token", `{"query":"计算机","mode":"keyword"}`, "Origin", "http://example.com"); !strings.Contains(got.Body.String(), "c1") {
 		t.Fatalf("same-origin request rejected: %d %s", got.Code, got.Body.String())
 	}
 	get := func(id string) *httptest.ResponseRecorder {
 		r := httptest.NewRequest(http.MethodGet, "/api/v1/knowledge/chunks/"+id, nil)
-		r.AddCookie(&http.Cookie{Name: "n3_session", Value: "student-token"})
+		r.AddCookie(&http.Cookie{Name: "n3_session", Value: "teacher-token"})
 		w := httptest.NewRecorder()
 		h.ServeHTTP(w, r)
 		return w
@@ -113,7 +113,7 @@ func TestKnowledgeSearchMapsVectorFailures(t *testing.T) {
 			h := WithKnowledgeSearch(http.NotFoundHandler(), service.Accounts{Store: accountRoleStub{}}, &knowledgeStub{err: tc.err}, knowledgeReaderStub{}, service.KnowledgeRetrieval{})
 			r := httptest.NewRequest(http.MethodPost, "/api/v1/knowledge/search", strings.NewReader(`{"query":"计算机","mode":"vector"}`))
 			r.Header.Set("Content-Type", "application/json")
-			r.AddCookie(&http.Cookie{Name: "n3_session", Value: "student-token"})
+		r.AddCookie(&http.Cookie{Name: "n3_session", Value: "teacher-token"})
 			w := httptest.NewRecorder()
 			h.ServeHTTP(w, r)
 			if w.Code != tc.status || !strings.Contains(w.Body.String(), tc.code) {

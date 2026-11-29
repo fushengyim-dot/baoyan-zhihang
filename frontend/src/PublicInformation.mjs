@@ -3,7 +3,7 @@ import {StudentNav} from './StudentNav.mjs';
 import {StudentPrivacyNotice} from './StudentPrivacyNotice.mjs';
 
 const h=React.createElement;
-const modes=[['directory','院校库'],['catalog','项目与导师'],['direct','直接检索'],['calendar','日历']];
+const modes=[['directory','院校库'],['direct','直接检索'],['calendar','日历']];
 const emptyFilters={institution:'',college:'',expected_publish_from:'',expected_publish_to:''};
 
 async function readData(url){

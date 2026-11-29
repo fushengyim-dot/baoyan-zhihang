@@ -13,7 +13,7 @@ import (
 	"group-platform/internal/repository"
 )
 
-var _ repository.AccountStore = AccountStore{}
+var _ repository.AccountStore = (*AccountStore)(nil)
 
 type AccountStore struct {
 	DB *sql.DB
@@ -32,15 +32,15 @@ func duplicateUsername(err error) bool {
 	return errors.As(err, &mysqlErr) && mysqlErr.Number == 1062
 }
 
-func (s AccountStore) RegisterStudent(ctx context.Context, id, username, passwordHash string) error {
+func (s *AccountStore) RegisterStudent(ctx context.Context, id, username, passwordHash string) error {
 	return s.createAccount(ctx, id, username, passwordHash, "student")
 }
 
-func (s AccountStore) CreateTeacher(ctx context.Context, id, username, passwordHash string) error {
+func (s *AccountStore) CreateTeacher(ctx context.Context, id, username, passwordHash string) error {
 	return s.createAccount(ctx, id, username, passwordHash, "teacher")
 }
 
-func (s AccountStore) createAccount(ctx context.Context, id, username, passwordHash, role string) error {
+func (s *AccountStore) createAccount(ctx context.Context, id, username, passwordHash, role string) error {
 	tx, err := s.DB.BeginTx(ctx, nil)
 	if err != nil {
 		return err
@@ -58,13 +58,13 @@ func (s AccountStore) createAccount(ctx context.Context, id, username, passwordH
 	return tx.Commit()
 }
 
-func (s AccountStore) CredentialByUsername(ctx context.Context, username string) (repository.AccountCredential, error) {
+func (s *AccountStore) CredentialByUsername(ctx context.Context, username string) (repository.AccountCredential, error) {
 	return s.credential(ctx, `WHERE c.username=?`, username)
 }
 
 // ClassOf returns the account's class code, or an empty string when the account
 // has no class (platform-wide).
-func (s AccountStore) ClassOf(ctx context.Context, accountID string) (string, error) {
+func (s *AccountStore) ClassOf(ctx context.Context, accountID string) (string, error) {
 	if os.Getenv("CLASS_CACHE_DISABLED") == "" {
 		if cached, ok := s.classCache.Load(accountID); ok {
 			if entry := cached.(classCacheEntry); time.Now().Before(entry.expires) {
@@ -88,7 +88,7 @@ func (s AccountStore) ClassOf(ctx context.Context, accountID string) (string, er
 
 // classOfUncached always hits MySQL; the env switch exists so benchmarks can
 // compare the same binary with and without the 30s memo.
-func (s AccountStore) classOfUncached(ctx context.Context, accountID string) (string, error) {
+func (s *AccountStore) classOfUncached(ctx context.Context, accountID string) (string, error) {
 	var code sql.NullString
 	err := s.DB.QueryRowContext(ctx, `SELECT class_code FROM synthetic_accounts WHERE id=?`, accountID).Scan(&code)
 	if err == sql.ErrNoRows {
@@ -100,11 +100,11 @@ func (s AccountStore) classOfUncached(ctx context.Context, accountID string) (st
 	return strings.TrimSpace(code.String), nil
 }
 
-func (s AccountStore) CredentialByID(ctx context.Context, id string) (repository.AccountCredential, error) {
+func (s *AccountStore) CredentialByID(ctx context.Context, id string) (repository.AccountCredential, error) {
 	return s.credential(ctx, `WHERE c.account_id=?`, id)
 }
 
-func (s AccountStore) credential(ctx context.Context, where string, arg string) (repository.AccountCredential, error) {
+func (s *AccountStore) credential(ctx context.Context, where string, arg string) (repository.AccountCredential, error) {
 	var out repository.AccountCredential
 	var active bool
 	query := `SELECT a.id,c.username,a.role,c.password_hash,a.active FROM account_credentials c JOIN synthetic_accounts a ON a.id=c.account_id ` + where
@@ -116,7 +116,7 @@ func (s AccountStore) credential(ctx context.Context, where string, arg string) 
 	return out, err
 }
 
-func (s AccountStore) CreateAccountSession(ctx context.Context, id, token, previousToken string) error {
+func (s *AccountStore) CreateAccountSession(ctx context.Context, id, token, previousToken string) error {
 	tx, err := s.DB.BeginTx(ctx, nil)
 	if err != nil {
 		return err
@@ -140,7 +140,7 @@ func (s AccountStore) CreateAccountSession(ctx context.Context, id, token, previ
 	return tx.Commit()
 }
 
-func (s AccountStore) ResolveAccountSession(ctx context.Context, token string) (string, string, error) {
+func (s *AccountStore) ResolveAccountSession(ctx context.Context, token string) (string, string, error) {
 	var id, role string
 	err := s.DB.QueryRowContext(ctx, `SELECT a.id,a.role FROM account_sessions s JOIN synthetic_accounts a ON a.id=s.account_id JOIN account_credentials c ON c.account_id=a.id WHERE s.token_hash=? AND s.expires_at>UTC_TIMESTAMP() AND a.active=1`, hashToken(token)).Scan(&id, &role)
 	if err == sql.ErrNoRows {
@@ -149,17 +149,17 @@ func (s AccountStore) ResolveAccountSession(ctx context.Context, token string) (
 	return id, role, err
 }
 
-func (s AccountStore) RevokeAccountSession(ctx context.Context, token string) error {
+func (s *AccountStore) RevokeAccountSession(ctx context.Context, token string) error {
 	_, err := s.DB.ExecContext(ctx, `DELETE FROM account_sessions WHERE token_hash=?`, hashToken(token))
 	return err
 }
 
-func (s AccountStore) RevokeAccountSessions(ctx context.Context, id string) error {
+func (s *AccountStore) RevokeAccountSessions(ctx context.Context, id string) error {
 	_, err := s.DB.ExecContext(ctx, `DELETE FROM account_sessions WHERE account_id=?`, id)
 	return err
 }
 
-func (s AccountStore) UpdatePassword(ctx context.Context, id, passwordHash string) error {
+func (s *AccountStore) UpdatePassword(ctx context.Context, id, passwordHash string) error {
 	tx, err := s.DB.BeginTx(ctx, nil)
 	if err != nil {
 		return err
@@ -182,7 +182,7 @@ func (s AccountStore) UpdatePassword(ctx context.Context, id, passwordHash strin
 	return tx.Commit()
 }
 
-func (s AccountStore) ResetPassword(ctx context.Context, username, passwordHash string) error {
+func (s *AccountStore) ResetPassword(ctx context.Context, username, passwordHash string) error {
 	var id string
 	err := s.DB.QueryRowContext(ctx, `SELECT account_id FROM account_credentials WHERE username=?`, username).Scan(&id)
 	if err == sql.ErrNoRows {
@@ -194,7 +194,7 @@ func (s AccountStore) ResetPassword(ctx context.Context, username, passwordHash 
 	return s.UpdatePassword(ctx, id, passwordHash)
 }
 
-func (s AccountStore) DeleteAnyAccount(ctx context.Context, id string) error {
+func (s *AccountStore) DeleteAnyAccount(ctx context.Context, id string) error {
 	result, err := s.DB.ExecContext(ctx, `DELETE FROM synthetic_accounts WHERE id=?`, id)
 	if err != nil {
 		return err
@@ -209,7 +209,7 @@ func (s AccountStore) DeleteAnyAccount(ctx context.Context, id string) error {
 	return nil
 }
 
-func (s AccountStore) DeleteAccountByUsername(ctx context.Context, username string) error {
+func (s *AccountStore) DeleteAccountByUsername(ctx context.Context, username string) error {
 	var id string
 	err := s.DB.QueryRowContext(ctx, `SELECT account_id FROM account_credentials WHERE username=?`, username).Scan(&id)
 	if err == sql.ErrNoRows {

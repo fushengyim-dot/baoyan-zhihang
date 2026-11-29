@@ -57,7 +57,7 @@ func TestIsolatedTeacherUploadHTTPMySQL(t *testing.T) {
 	if err = MigrateN3(ctx, db); err != nil {
 		t.Fatal(err)
 	}
-	accounts := service.Accounts{Store: AccountStore{DB: db}}
+	accounts := service.Accounts{Store: &AccountStore{DB: db}}
 	suffix := fmt.Sprintf("%d", time.Now().UnixNano())
 	tokens := map[string]string{}
 	for _, role := range []string{"teacher", "student", "other"} {

@@ -30,7 +30,7 @@ func runAccountAdmin(c config.Config) error {
 	if len(os.Args) < 3 {
 		return fmt.Errorf("usage: /server account create-teacher <username> | reset-password <username> | delete <username>")
 	}
-	accounts := service.Accounts{Store: adapter.AccountStore{DB: db}}
+	accounts := service.Accounts{Store: &adapter.AccountStore{DB: db}}
 	username := ""
 	if len(os.Args) > 3 {
 		username = os.Args[3]

@@ -44,7 +44,7 @@ func TestRealAsyncHTTPMySQL(t *testing.T) {
 	if err = MigrateN3(ctx, db); err != nil {
 		t.Fatal(err)
 	}
-	accounts := service.Accounts{Store: AccountStore{DB: db}}
+	accounts := service.Accounts{Store: &AccountStore{DB: db}}
 	username := "teacher" + suffix
 	password := "synthetic-only-" + suffix
 	if err = accounts.AdminCreateTeacher(ctx, username, password); err != nil {

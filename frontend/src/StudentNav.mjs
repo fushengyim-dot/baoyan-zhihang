@@ -5,8 +5,6 @@ const areas=[
  ['information','/information','信息检索'],
  ['positioning','/positioning','背景定位'],
  ['simulation','/simulation','推免志愿模拟'],
- ['knowledge','/knowledge','资料检索'],
- ['chat','/chat','解题助手'],
 ];
 
 export function StudentNav({active}){

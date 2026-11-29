@@ -1,0 +1,37 @@
+# 门禁在 CI 上先红（第 11 课第 5 节证据）
+
+## 一、手段
+GitHub Actions，工作流 `.github/workflows/ci.yml`（触发条件 `on: [push, pull_request]`），在 GitHub 提供的干净 runner 上执行仓库 `Makefile` 的 `check` 目标。
+
+## 二、查了什么
+推送提交 `ced51a4` 到 `master` 后自动触发，依次执行：配置三处一致（`check_env_parity.py`）、密钥零命中（`check_secrets.py`）、后端 `go test ./...`、工具服务 `go test ./...`、前端 `npm test`、前端 `npm run build`。
+
+## 三、判据
+任一步非零即失败（`Makefile:10` 的 `check` 目标 → `Error 1`），失败时日志留存、合并被挡。
+
+## 四、结果
+- 运行编号 `46268782998`，分支 `master`，结论 **failure**，耗时 **1m29s**。
+- 失败点在“单元与离线检查”步骤的 `go vet` 环节（copylocks）：
+  - `internal/adapter/account_store.go:119` `CreateAccountSession passes lock by value`
+  - 同文件 `:143` `ResolveAccountSession`、`:152` `RevokeAccountSession`、`:157` `RevokeAccountSessions`、`:162` `UpdatePassword`、`:185` `ResetPassword`、`:197` `DeleteAnyAccount`、`:212` `DeleteAccountByUsername`
+  - 根因：`AccountStore` 含 `sync.Map`，这些方法用**值接收者**，等于复制了锁。
+  - 同类问题：`internal/adapter/account_n3_authorization_integration_test.go:86`、`:87` 从 `accounts` 复制了含锁的值。
+
+## 五、与本机结果的差异（关键）
+同一提交在本机 `make check` 为 `RESULT=PASSED`，在 CI 上却是 `failure`。查清后不是“环境玄学”，而是两套模式的检查项不同：
+
+- 本机无 Docker，`scripts/check_all.sh` 走 `MODE=offline`，只执行：配置一致性、密钥扫描、后端 `go test ./...`、工具服务 `go test ./...`、前端测试与构建。
+- CI runner 自带 Docker，同一脚本走 `MODE=docker`，执行 `compose.test.yaml` 的 `checks` 服务（`deploy/checks.Dockerfile`），其中包含 `go vet ./...`。
+- `copylocks` 属于 `go vet` 的检查，`go test` 默认启用的 vet 子集不包含它，所以 offline 模式永远不会报。
+
+单独在本机执行 `go vet ./internal/adapter/` 可以复现同一批报错，说明缺陷客观存在，不是版本差异造成的误报。
+
+结论：门禁要求“本地与 CI 跑同一条命令”，本项目实际是两套检查清单，这条链本身不成立。
+
+## 五之二、收口要做的三件事
+1. offline 模式补上 `go vet ./...`，使两种模式检查项一致。
+2. 修 `AccountStore` 的值接收者为指针接收者，测试同步改为取地址。
+3. 重跑 CI 至绿，作为“先红后绿”的后半段证据。
+
+## 六、处置
+待修（放在第 4 步“收口”统一处理）：把相关方法改为指针接收者，测试里改为取地址传递；改完重跑 CI 至绿。

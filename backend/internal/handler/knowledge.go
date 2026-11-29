@@ -104,6 +104,10 @@ func WithKnowledgeSearch(next http.Handler, accounts service.Accounts, searcher 
 			n3JSON(w, http.StatusUnauthorized, "UNAUTHORIZED", nil)
 			return
 		}
+		if _, role, roleErr := accounts.Actor(r.Context(), accountCookie(r)); roleErr != nil || role != "teacher" {
+			n3JSON(w, http.StatusForbidden, "FORBIDDEN", nil)
+			return
+		}
 		var in struct {
 			Query string `json:"query"`
 			Mode  string `json:"mode"`

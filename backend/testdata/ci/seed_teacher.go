@@ -34,7 +34,7 @@ func main() {
 	if err := db.PingContext(ctx); err != nil {
 		fail()
 	}
-	accounts := service.Accounts{Store: adapter.AccountStore{DB: db}}
+	accounts := service.Accounts{Store: &adapter.AccountStore{DB: db}}
 	if err := accounts.AdminCreateTeacher(ctx, username, password); err != nil {
 		fail()
 	}

@@ -223,7 +223,7 @@ func TestTeacherCatalogLifecycleMySQL(t *testing.T) {
 	if err != nil || len(public) != 0 {
 		t.Fatalf("withdrawn record remains public: %+v err=%v", public, err)
 	}
-	if err = (AccountStore{DB: db}).DeleteAnyAccount(ctx, "n3-teacher-1"); err != nil {
+	if err = (&AccountStore{DB: db}).DeleteAnyAccount(ctx, "n3-teacher-1"); err != nil {
 		t.Fatal(err)
 	}
 	var retained int

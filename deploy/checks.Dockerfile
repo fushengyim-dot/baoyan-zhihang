@@ -9,4 +9,4 @@ COPY frontend ./frontend
 COPY scripts ./scripts
 RUN cd backend && go mod download
 RUN cd frontend && npm ci
-CMD ["sh", "-c", "python3 scripts/check_architecture.py && python3 scripts/check_mutations.py && cd backend && go test -shuffle=on ./... && go vet ./... && cd ../frontend && npm test && npm run build"]
+CMD ["sh", "scripts/check_all.sh", "--inner"]

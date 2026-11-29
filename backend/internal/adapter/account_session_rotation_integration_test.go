@@ -31,7 +31,7 @@ func TestIsolatedAccountSessionRotationTransaction(t *testing.T) {
 	suffix := fmt.Sprintf("%d", time.Now().UnixNano())
 	id := "rotation-" + suffix
 	username := "rotation" + suffix
-	store := AccountStore{DB: db}
+	store := &AccountStore{DB: db}
 	if err := store.RegisterStudent(ctx, id, username, "synthetic-test-hash"); err != nil {
 		t.Fatal(err)
 	}

@@ -44,7 +44,7 @@ func TestRealAsyncHTTPUnknownCommitRecovery(t *testing.T) {
 		t.Fatal("private synthetic original directory unavailable")
 	}
 	defer os.RemoveAll(root)
-	accounts := service.Accounts{Store: AccountStore{DB: db}}
+	accounts := service.Accounts{Store: &AccountStore{DB: db}}
 	username, password := "unknown"+suffix, "synthetic-only-"+suffix
 	if err = accounts.AdminCreateTeacher(ctx, username, password); err != nil {
 		t.Fatal("synthetic teacher setup failed")
