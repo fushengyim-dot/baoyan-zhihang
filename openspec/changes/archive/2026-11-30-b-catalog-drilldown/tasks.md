@@ -20,10 +20,10 @@
 - [x] 3.6 转绿：`go test ./internal/handler/ -run Catalog` 通过
 
 ## 4. 收口
-- [ ] 4.1 `make check` 九项全绿
-- [ ] 4.2 三查：接口入口（路径与 404）、业务逻辑（三级归属）、错误处理（缺字段与拒绝原因）
-- [ ] 4.3 写 `reports/review-05.md`
+- [x] 4.1 `make check` 九项全绿
+- [x] 4.2 三查：接口入口（路径与 404）、业务逻辑（三级归属）、错误处理（缺字段与拒绝原因）
+- [x] 4.3 写 `reports/review-05.md`
 
 ## 5. 归档
-- [ ] 5.1 change 移入 `openspec/changes/archive/`
-- [ ] 5.2 Requirement 并入 `openspec/specs/institution-catalog-drilldown/spec.md` 基线
+- [x] 5.1 change 移入 `openspec/changes/archive/`
+- [x] 5.2 Requirement 并入 `openspec/specs/institution-catalog-drilldown/spec.md` 基线

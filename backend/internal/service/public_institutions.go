@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"log/slog"
 	"strings"
 
 	"group-platform/internal/repository"
@@ -85,13 +86,22 @@ func (s PublicInstitutionDirectory) Entries(ctx context.Context, institutionID, 
 func verifiableEntries(entries []repository.PublicAdmissionEntry) []repository.PublicAdmissionEntry {
 	out := make([]repository.PublicAdmissionEntry, 0, len(entries))
 	for _, entry := range entries {
-		if entry.VerifiedAt == nil || *entry.VerifiedAt == "" {
-			continue
-		}
-		if !strings.HasPrefix(entry.SourceURL, "https://") {
+		if reason := entryRejectionReason(entry); reason != "" {
+			slog.Warn("public admission entry rejected", "entry_id", entry.ID, "reason", reason)
 			continue
 		}
 		out = append(out, entry)
 	}
 	return out
+}
+
+// entryRejectionReason 返回拒绝原因；空字符串表示通过。拒绝原因会进日志，便于教师端补录。
+func entryRejectionReason(entry repository.PublicAdmissionEntry) string {
+	if entry.VerifiedAt == nil || *entry.VerifiedAt == "" {
+		return "missing_verified_at"
+	}
+	if !strings.HasPrefix(entry.SourceURL, "https://") {
+		return "non_https_source"
+	}
+	return ""
 }
