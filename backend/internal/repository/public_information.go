@@ -50,6 +50,7 @@ type PublicInstitution struct {
 	Region           string                 `json:"region"`
 	Description      string                 `json:"description"`
 	Colleges         []string               `json:"colleges"`
+	CollegeCount     int                    `json:"college_count"`
 	AdmissionEntries []PublicAdmissionEntry `json:"admission_entries"`
 	// CollegeDirectory 供三级下钻接口使用，不进入院校列表响应。
 	CollegeDirectory []PublicCollege `json:"-"`

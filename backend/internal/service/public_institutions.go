@@ -20,6 +20,14 @@ func (s PublicInstitutionDirectory) List(ctx context.Context) ([]repository.Publ
 	if err != nil {
 		return nil, ErrPublicInstitutionUnavailable
 	}
+	for i := range items {
+		switch {
+		case len(items[i].CollegeDirectory) > 0:
+			items[i].CollegeCount = len(items[i].CollegeDirectory)
+		default:
+			items[i].CollegeCount = len(items[i].Colleges)
+		}
+	}
 	return items, nil
 }
 
