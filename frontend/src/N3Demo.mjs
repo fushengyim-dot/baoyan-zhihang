@@ -45,7 +45,7 @@ function ProfileForm({profile,setProfile,onSubmit,onRestore,restoreBusy,retryPen
  }
  const textLines=value=>value.split(/\r?\n/).filter(item=>item.trim());
  const section=(index,title,...controls)=>(
-  h('fieldset',{key:title,disabled:index!==active,className:index===active?'segment-active':'segment-hidden'},
+  h('fieldset',{key:title,className:index===active?'segment-active':'segment-hidden'},
    h('legend',null,`${index+1}. ${title}${done[index]?' · 已完成':''}`),
    controls,
    index<profileSegments.length-1&&h('button',{type:'button',onClick:()=>saveSegment(index)},'保存本段'),
