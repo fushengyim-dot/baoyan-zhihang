@@ -12,12 +12,12 @@
 - [x] 2.3 红灯原文存入 `reports/red-03.md`
 
 ## 3. 改实现
-- [ ] 3.1 仓储模型加学院对象与条目的 `source_url`/`source_date`/`verified_at`/`status`
-- [ ] 3.2 服务层实现三级过滤：缺来源字段丢弃、非 https 拒绝、`closed` 保留
-- [ ] 3.3 `http.go` 挂两条只读路由，写 404/405 分支
-- [ ] 3.4 种子换真实院校（北大计算机、上交计算机、北交计算机、上交人工智能、北大国际法、北大燕京学堂）
+- [x] 3.1 仓储模型加学院对象与条目的 `source_url`/`source_date`/`verified_at`/`status`
+- [x] 3.2 服务层实现三级过滤：缺来源字段丢弃、非 https 拒绝、`closed` 保留
+- [x] 3.3 `http.go` 挂两条只读路由，写 404/405 分支
+- [x] 3.4 种子换真实院校（北大计算机、上交计算机、北交计算机、上交人工智能、北大国际法、北大燕京学堂）
 - [ ] 3.5 前端院校库页签改三级列表，截止条目显示"本年度报名已截止"
-- [ ] 3.6 转绿：`go test ./internal/handler/ -run Catalog` 通过
+- [x] 3.6 转绿：`go test ./internal/handler/ -run Catalog` 通过
 
 ## 4. 收口
 - [ ] 4.1 `make check` 九项全绿

@@ -30,6 +30,7 @@
 | 门禁记录 | [`reports/gate-ci.md`](https://github.com/fushengyim-dot/baoyan-zhihang/blob/master/reports/gate-ci.md) | 手段/判据/结果、18 次 CI 红绿表、分支保护设置与直推被拒原文 |
 | 验证编排 | [`scripts/check_all.sh`](https://github.com/fushengyim-dot/baoyan-zhihang/blob/master/scripts/check_all.sh)、`deploy/checks.Dockerfile` | 本机与容器两种模式跑同一份九项清单 |
 | 漏洞豁免清单 | [`.trivyignore.yaml`](https://github.com/fushengyim-dot/baoyan-zhihang/blob/master/.trivyignore.yaml) | 仅 2 条上游无补丁的 CVE，带理由、影响面与到期日 |
+| B 批规约与红灯 | [`openspec/changes/2026-11-30-b-catalog-drilldown/`](https://github.com/fushengyim-dot/baoyan-zhihang/tree/master/openspec/changes/2026-11-30-b-catalog-drilldown)、[`reports/red-03.md`](https://github.com/fushengyim-dot/baoyan-zhihang/blob/master/reports/red-03.md) | 3 条 Requirement（三级下钻/无来源不入学生端/截止后仍可读）＋ 404 红灯原文 |
 | 交付流程与范围 | 飞书：[`第11课-交付流程.md`](https://my.feishu.cn/file/BPe7bepHToyfnIxsMAjceL6cnGd)、[`第11课-改版范围-第0步.md`](https://my.feishu.cn/file/AkUybIWceoNao9xANC5cKscInIf) | 九步流程、三记录节点、本期改三处与不做三条 |
 
 七类核查问题与检查手段（口径取自 `docs/code-review/checklist.md`，`AGENTS.md` 已改为指向同一份）：
@@ -53,9 +54,10 @@
 | 3 | AI 自审 + CI `verify` | 集成用例把 `{"marker":"owner-a-report"}` 写进 `report_json`，读取侧按 `summary` 解码 | 断言报告摘要等于 marker | 判定为**陈旧夹具**（marker 键必被丢弃，断言永不可能过）→ 夹具改 `{"summary":...}`，本机真 MySQL 复现后转绿 |
 | 4 | CI `verify`（容器内） | `scripts/check_all.sh` 在 alpine 镜像里跑 | 退出码 0 | **红：`bash: not found`**（镜像只有 sh）→ 全部改 `sh -c`，并把 compose、git、.env.example 纳入构建上下文后转绿 |
 | 5 | CI `verify`（镜像扫描） | Trivy 扫 Web 与 Qdrant 镜像（HIGH/CRITICAL） | 有可修版本即失败 | Web 13 项 → 升级 `libxml2/libxslt` 并换基础镜像后 **0 项**；Qdrant 2 项 `libssl3t64` 为 Debian `fix_deferred`（上游无补丁）→ 限定豁免，见第 5 节 |
-| 6 | 人工确认（用户看截图） | 学生端「项目与导师」页签是否该存在 | 对照第 0 步范围：学生端不该有导师目录 | 确认应删 → 删 `PublicInformation.mjs` 的 `catalog` 模式与对应旧断言（旧测试固化了错误行为） |
+| 6 | 脚本 `go test ./internal/handler/ -run TestInstitutionCollegeDrilldown` | 院校库三级下钻：`GET /public-institutions/{id}/colleges` | 断言 200 且学院项含 `year`/`entries`，条目含 `source_url`/`verified_at`/`status` | **红：404 NOT_FOUND**（路径不存在，被当成院校编号）→ 加三级路由与服务层过滤后转绿；故意塞入"缺核验日期"与"非 https 来源"两条，断言它们不泄漏到学生端。记录：[`red-03.md`](https://github.com/fushengyim-dot/baoyan-zhihang/blob/master/reports/red-03.md) |
+| 7 | 人工确认（用户看截图） | 学生端「项目与导师」页签是否该存在 | 对照第 0 步范围：学生端不该有导师目录 | 确认应删 → 删 `PublicInformation.mjs` 的 `catalog` 模式与对应旧断言（旧测试固化了错误行为） |
 
-六条里五条由机器发现（脚本、CI、扫描器），人工只确认第 6 条这种“机器给不出判据”的需求意图，且确认后立刻写成规约与用例。
+七条里六条由机器发现（脚本、CI、扫描器），人工只确认第 7 条这种“机器给不出判据”的需求意图，且确认后立刻写成规约与用例。
 
 ## 4 高风险三查（25 分）
 

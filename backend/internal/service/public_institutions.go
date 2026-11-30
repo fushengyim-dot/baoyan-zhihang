@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"strings"
 
 	"group-platform/internal/repository"
 )
@@ -36,4 +37,61 @@ func (s PublicInstitutionDirectory) Get(ctx context.Context, id string) (reposit
 		return repository.PublicInstitution{}, ErrPublicInstitutionNotFound
 	}
 	return item, nil
+}
+
+// Colleges 返回院校下的本年度开放学院，条目已在服务层过滤：只保留来源可核验的。
+func (s PublicInstitutionDirectory) Colleges(ctx context.Context, institutionID string) ([]repository.PublicCollege, error) {
+	if !validUUID(institutionID) {
+		return nil, ErrPublicInstitutionNotFound
+	}
+	if s.Repository == nil {
+		return nil, ErrPublicInstitutionUnavailable
+	}
+	colleges, found, err := s.Repository.ListPublicColleges(ctx, institutionID)
+	if err != nil {
+		return nil, ErrPublicInstitutionUnavailable
+	}
+	if !found {
+		return nil, ErrPublicInstitutionNotFound
+	}
+	out := make([]repository.PublicCollege, 0, len(colleges))
+	for _, college := range colleges {
+		college.Entries = verifiableEntries(college.Entries)
+		out = append(out, college)
+	}
+	return out, nil
+}
+
+// Entries 返回某学院下的招生信息，同样在服务层过滤；学院不属于该院校时按未找到处理。
+func (s PublicInstitutionDirectory) Entries(ctx context.Context, institutionID, collegeID string) ([]repository.PublicAdmissionEntry, error) {
+	if !validUUID(institutionID) || !validUUID(collegeID) {
+		return nil, ErrPublicInstitutionNotFound
+	}
+	if s.Repository == nil {
+		return nil, ErrPublicInstitutionUnavailable
+	}
+	entries, found, err := s.Repository.ListPublicEntries(ctx, institutionID, collegeID)
+	if err != nil {
+		return nil, ErrPublicInstitutionUnavailable
+	}
+	if !found {
+		return nil, ErrPublicInstitutionNotFound
+	}
+	return verifiableEntries(entries), nil
+}
+
+// verifiableEntries 是"无来源不入学生端"的唯一判定点：缺核验日期或来源不是 https 的一律丢弃。
+// 前端不再承担过滤，避免两条口径。
+func verifiableEntries(entries []repository.PublicAdmissionEntry) []repository.PublicAdmissionEntry {
+	out := make([]repository.PublicAdmissionEntry, 0, len(entries))
+	for _, entry := range entries {
+		if entry.VerifiedAt == nil || *entry.VerifiedAt == "" {
+			continue
+		}
+		if !strings.HasPrefix(entry.SourceURL, "https://") {
+			continue
+		}
+		out = append(out, entry)
+	}
+	return out
 }

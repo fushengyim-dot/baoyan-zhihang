@@ -57,17 +57,42 @@ func NewWithPublicData(s service.Service, information service.PublicInformation,
 					data = items
 				}
 			} else {
-				id := strings.TrimPrefix(r.URL.Path, "/api/v1/public-institutions/")
-				if strings.Contains(id, "/") {
-					status, code, message = 404, "NOT_FOUND", "资源不存在"
-				} else if item, err := institutions.Get(r.Context(), id); err != nil {
-					if err == service.ErrPublicInstitutionNotFound {
-						status, code, message = 404, "NOT_FOUND", "资源不存在"
+				rest := strings.TrimPrefix(r.URL.Path, "/api/v1/public-institutions/")
+				parts := strings.Split(rest, "/")
+				switch {
+				case len(parts) == 2 && parts[1] == "colleges":
+					if colleges, err := institutions.Colleges(r.Context(), parts[0]); err != nil {
+						if err == service.ErrPublicInstitutionNotFound {
+							status, code, message = 404, "NOT_FOUND", "资源不存在"
+						} else {
+							status, code, message = 503, "DEPENDENCY_UNAVAILABLE", "院校信息暂时不可用"
+						}
 					} else {
-						status, code, message = 503, "DEPENDENCY_UNAVAILABLE", "院校信息暂时不可用"
+						data = colleges
 					}
-				} else {
-					data = item
+				case len(parts) == 4 && parts[1] == "colleges" && parts[3] == "entries":
+					if entries, err := institutions.Entries(r.Context(), parts[0], parts[2]); err != nil {
+						if err == service.ErrPublicInstitutionNotFound {
+							status, code, message = 404, "NOT_FOUND", "资源不存在"
+						} else {
+							status, code, message = 503, "DEPENDENCY_UNAVAILABLE", "院校信息暂时不可用"
+						}
+					} else {
+						data = entries
+					}
+				case len(parts) != 1 || parts[0] == "":
+					status, code, message = 404, "NOT_FOUND", "资源不存在"
+				default:
+					item, err := institutions.Get(r.Context(), parts[0])
+					if err != nil {
+						if err == service.ErrPublicInstitutionNotFound {
+							status, code, message = 404, "NOT_FOUND", "资源不存在"
+						} else {
+							status, code, message = 503, "DEPENDENCY_UNAVAILABLE", "院校信息暂时不可用"
+						}
+					} else {
+						data = item
+					}
 				}
 			}
 		case r.URL.Path == "/api/v1/public-information" || strings.HasPrefix(r.URL.Path, "/api/v1/public-information/"):

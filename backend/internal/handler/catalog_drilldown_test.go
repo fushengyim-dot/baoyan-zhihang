@@ -15,7 +15,7 @@ import (
 // 期望：院校 → 本年度开放学院 → 学院招生信息，且每条招生信息带来源与核验日期。
 func TestInstitutionCollegeDrilldown(t *testing.T) {
 	fixture := adapter.NewSyntheticPublicInformation()
-	institution := fixture.Institutions[0]
+	institution := fixture.Institutions[3] // 北京大学（真实院校种子）
 	h := NewWithPublicData(
 		service.Service{Version: "test-v1", MySQL: probe(func(c context.Context) error { return nil }), Qdrant: probe(func(c context.Context) error { return nil }), Now: time.Now},
 		service.PublicInformation{Repository: fixture},
@@ -34,7 +34,7 @@ func TestInstitutionCollegeDrilldown(t *testing.T) {
 		}
 	}
 
-	entries := request(h, "GET", "/api/v1/public-institutions/"+institution.ID+"/colleges/"+institution.Colleges[0]+"/entries")
+	entries := request(h, "GET", "/api/v1/public-institutions/"+institution.ID+"/colleges/"+"40000000-0000-4000-8000-000000000001"+"/entries")
 	if entries.Code != 200 {
 		t.Fatalf("entry list: %d %s", entries.Code, entries.Body.String())
 	}
@@ -45,6 +45,15 @@ func TestInstitutionCollegeDrilldown(t *testing.T) {
 		}
 	}
 
+	// 无来源不入学生端：缺核验日期与非 https 的条目必须在服务端被丢弃。
+	missingVerified := request(h, "GET", "/api/v1/public-institutions/"+institution.ID+"/colleges/40000000-0000-4000-8000-000000000002/entries")
+	if strings.Contains(missingVerified.Body.String(), "待补核验") {
+		t.Errorf("entry without verified_at leaked to students: %s", missingVerified.Body.String())
+	}
+	insecureSource := request(h, "GET", "/api/v1/public-institutions/"+institution.ID+"/colleges/40000000-0000-4000-8000-000000000003/entries")
+	if strings.Contains(insecureSource.Body.String(), "来源不合规") {
+		t.Errorf("non-https source leaked to students: %s", insecureSource.Body.String())
+	}
 	if w := request(h, "GET", "/api/v1/public-institutions/"+institution.ID+"/colleges/20000000-0000-4000-8000-000000000099/entries"); w.Code != 404 {
 		t.Errorf("unknown college: %d", w.Code)
 	}
