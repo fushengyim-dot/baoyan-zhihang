@@ -4,4 +4,4 @@
 - [x] 3.2 前端：列表优先 `college_count`，回退 `colleges.length`
 - [x] 4.1 全绿：后端 `go test ./...`、前端 `npm test`、`make check`、OpenSpec strict
 - [x] 4.2 报告补计数口径与已知限制
-- [ ] 5.1 change 入 archive，Requirement 并入基线
+- [x] 5.1 change 入 archive，Requirement 并入基线
