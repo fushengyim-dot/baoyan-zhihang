@@ -87,10 +87,11 @@
   `remote: - Changes must be made through a pull request.` / `! [remote rejected] HEAD -> master (protected branch hook declined)`
 - **走通的五个 PR**：[PR #1](https://github.com/fushengyim-dot/baoyan-zhihang/pull/1)（A 批改动，双绿后合并 `acf76ec`）、[PR #2](https://github.com/fushengyim-dot/baoyan-zhihang/pull/2)（归档与基线，`386fa08`）、[PR #3](https://github.com/fushengyim-dot/baoyan-zhihang/pull/3)（报告重写与口径统一，`9c94f4e`）、[PR #4](https://github.com/fushengyim-dot/baoyan-zhihang/pull/4)（B 批三级下钻接口，[gate pass 2m49s / verify pass 6m56s](https://github.com/fushengyim-dot/baoyan-zhihang/actions/runs/46378772354)）、[PR #5](https://github.com/fushengyim-dot/baoyan-zhihang/pull/5)（前端院校库三级下钻，[gate pass 2m31s / verify pass 5m54s](https://github.com/fushengyim-dot/baoyan-zhihang/actions/runs/46380223770)）、[PR #6](https://github.com/fushengyim-dot/baoyan-zhihang/pull/6)（B 批收口与归档，`0658428`）
 - **红灯真能拦住**：PR #4 刚开时只推了规约与红灯用例，`gate` 报 fail（[run 46376816083](https://github.com/fushengyim-dot/baoyan-zhihang/actions/runs/46376816083)，1 分 36 秒），PR 状态 `BLOCKED`；实现转绿后才变成双绿合并——不是"先合并再补测试"
-- **C 批两个 PR**：[PR #8](https://github.com/fushengyim-dot/baoyan-zhihang/pull/8)（红灯用例＋志愿上限/锁定后端，[verify pass 5m46s](https://github.com/fushengyim-dot/baoyan-zhihang/actions/runs/46383535804)）、[PR #9](https://github.com/fushengyim-dot/baoyan-zhihang/pull/9)（六段问卷与三档报告，首次 verify 红在真实浏览器验收：未激活段落禁用了输入；取消禁用后 [gate pass 2m58s / verify pass 7m28s](https://github.com/fushengyim-dot/baoyan-zhihang/actions/runs/46409535116)）
-- **流程门禁观察版**：CI 另有非必需 `flow` 作业，跑 `scripts/check_flow.py --mode observe` 与对应单测；缺项只列报告、退出 0，不进分支保护必过名单，转必需需单独决议。真实仓库历史遗留未归档 change 以观察报告留底，不阻塞合并。
-- **flow 门禁 PR**：[PR #11](https://github.com/fushengyim-dot/baoyan-zhihang/pull/11)（流程门禁观察版，gate pass 3m25s / verify pass 5m54s，[verify run 46413976091](https://github.com/fushengyim-dot/baoyan-zhihang/actions/runs/46413976091)）；`flow` 作业非必需，7s 通过，不进必过名单
+- **C 批两个 PR**：[PR #8](https://github.com/fushengyim-dot/baoyan-zhihang/pull/8)（红灯用例＋志愿上限/锁定后端，[verify pass 5m46s](https://github.com/fushengyim-dot/baoyan-zhihang/actions/runs/46383535804)）、[PR #9](https://github.com/fushengyim-dot/baoyan-zhihang/pull/9)（六段问卷与三档报告，首次 verify 红在真实浏览器验收：未激活段落禁用了输入；取消禁用后 [gate pass 2m58s / verify pass 7m28s](https://github.com/fushengyim-dot/baoyan-zhihang/actions/runs/46409535116)）、[PR #10](https://github.com/fushengyim-dot/baoyan-zhihang/pull/10)（C 批归档并入基线＋报告补证据，[verify pass 6m09s](https://github.com/fushengyim-dot/baoyan-zhihang/actions/runs/46411127116)）
+- **流程门禁观察版**：CI 另有非必需 `flow` 作业，跑 `scripts/check_flow.py --mode observe` 与对应单测；缺项只列报告、退出 0，不进分支保护必过名单，转必需需单独决议。
+- **flow 与归档 PR**：[PR #11](https://github.com/fushengyim-dot/baoyan-zhihang/pull/11)（流程门禁观察版，gate pass 3m25s / verify pass 5m54s，[run 46413976091](https://github.com/fushengyim-dot/baoyan-zhihang/actions/runs/46413976091)）、[PR #12](https://github.com/fushengyim-dot/baoyan-zhihang/pull/12)（报告补 flow 证据，[verify pass 7m6s](https://github.com/fushengyim-dot/baoyan-zhihang/actions/runs/46415088286)）、[PR #13](https://github.com/fushengyim-dot/baoyan-zhihang/pull/13)（20 个遗留 change 按 A/B/C 分类归档，gate pass 2m58s / verify pass 7m21s，[run 46425545805](https://github.com/fushengyim-dot/baoyan-zhihang/actions/runs/46425545805)）；`flow` 作业非必需，不进必过名单
 - **有据豁免**：[`.trivyignore.yaml`](https://github.com/fushengyim-dot/baoyan-zhihang/blob/master/.trivyignore.yaml) 仅 2 条 `libssl3t64`，写明 `fix_deferred`、影响面（只用于出站 TLS、6333/6334 不对外）与到期日 2026-12-31；其余镜像零豁免
+- **已知限制**：归档快照数据源尚未接入，院校条目只展示官方栏目链接，不提供历史快照；院校列表"N 个院系"按三级目录的学院计数（`college_count`），无目录时回退名称数组长度。
 - **演示录屏**：待录制。计划顺序：跑 `make check` 看全绿 → 学生端三页 → 教师端两入口 → 学生直调接口被 403。上传后把网盘地址回填到报告开头
 
 ## 6 复盘（不计分，必写）
@@ -99,6 +100,8 @@
 - **为什么会发生**：本机没有 Docker 权限（`CapEff=0000`、iptables 受限），所有“容器里跑一遍”的检查都只在文档里成立；`scripts/check_all.sh` 的两种模式又各写了一份清单，于是“本机能过”和“CI 能过”被当成同一件事。
 - **改法**：抽出唯一的 `run_checks()`，容器模式改为 `sh scripts/check_all.sh --inner`，两模式共用一份清单；改完后 `verify` 从 8 分 14 秒必红变成 5 分 28 秒必绿。
 - **另一个教训**：真实浏览器验收从来没真正跑过（脚本假设档案表单是预填的，新注册账号其实是空的），第一次跑就红在 `scripts/account_browser_acceptance.mjs:236`；这类问题只有“真的点一遍”才会露出来，所以它必须留在门禁里，而不是靠人记得点。
+- **流程门禁先观察再收紧**：历史遗留 change 数量多，若一开始就把流程缺项设成合并阻塞，会被旧记录卡死；先以 observe 模式只报告不阻塞，把新变更纳入四件套，转必需再单独决议。
+- **归档要对照代码，不能照任务勾选记完成**：早期一批 change 代码已上线但记录没收口，也有部分实现、deferred 未做的；清理时逐个对照 `master` 实际模块分 A 已上线 / B 部分实现 / C 被取代三类，B/C 不并入长期基线，未完成项如实写进归档留底。
 
 ---
 

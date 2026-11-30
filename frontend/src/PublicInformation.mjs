@@ -213,7 +213,7 @@ export function InformationPage(){
     h('label',{className:'directory-search'},'查找院校',h('input',{type:'search',value:directorySearch,onChange:e=>setDirectorySearch(e.target.value),placeholder:'输入学校名称或简称'})),
     h('p',{className:'data-note'},'院校与报名信息均为虚构演示数据。'),
     directoryState==='loading'?h('p',{role:'status'},'正在读取院校库…'):directoryState==='error'?h('div',{role:'alert'},h('p',null,'院校库暂时不可用。'),h('button',{type:'button',onClick:()=>setDirectoryRetry(value=>value+1)},'重试')):visibleInstitutions.length===0?h('p',null,'没有找到院校。'):h('div',{className:'institution-list'},...visibleInstitutions.map(item=>h('article',{className:'institution-row',key:item.id},
-     h('button',{type:'button',className:'institution-link',onClick:()=>openInstitution(item)},item.name),h('p',{className:'meta'},item.region+'　·　'+item.colleges.length+' 个院系'),h('p',null,item.description))))));
+     h('button',{type:'button',className:'institution-link',onClick:()=>openInstitution(item)},item.name),h('p',{className:'meta'},item.region+'　·　'+((item.college_count ?? item.colleges.length))+' 个院系'),h('p',null,item.description))))));
   }else if(selectedInfo){
    const detailContent=selectedInfo.loading?h('p',{role:'status'},'正在读取…'):selectedInfo.error?h('p',{role:'alert'},'详情读取失败，请返回后重试。'):h(React.Fragment,null,
     h('h2',null,selectedInfo.title),h('p',{className:'meta'},[selectedInfo.institution_name,...(selectedInfo.college_names||[])].join(' · ')),h('p',null,selectedInfo.body),
