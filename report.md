@@ -88,6 +88,7 @@
 - **红灯真能拦住**：PR #4 刚开时只推了规约与红灯用例，`gate` 报 fail（[run 46376816083](https://github.com/fushengyim-dot/baoyan-zhihang/actions/runs/46376816083)，1 分 36 秒），PR 状态 `BLOCKED`；实现转绿后才变成双绿合并——不是"先合并再补测试"
 - **C 批两个 PR**：[PR #8](https://github.com/fushengyim-dot/baoyan-zhihang/pull/8)（红灯用例＋志愿上限/锁定后端，[verify pass 5m46s](https://github.com/fushengyim-dot/baoyan-zhihang/actions/runs/46383535804)）、[PR #9](https://github.com/fushengyim-dot/baoyan-zhihang/pull/9)（六段问卷与三档报告，首次 verify 红在真实浏览器验收：未激活段落禁用了输入；取消禁用后 [gate pass 2m58s / verify pass 7m28s](https://github.com/fushengyim-dot/baoyan-zhihang/actions/runs/46409535116)）
 - **流程门禁观察版**：CI 另有非必需 `flow` 作业，跑 `scripts/check_flow.py --mode observe` 与对应单测；缺项只列报告、退出 0，不进分支保护必过名单，转必需需单独决议。真实仓库历史遗留未归档 change 以观察报告留底，不阻塞合并。
+- **flow 门禁 PR**：[PR #11](https://github.com/fushengyim-dot/baoyan-zhihang/pull/11)（流程门禁观察版，gate pass 3m25s / verify pass 5m54s，[verify run 46413976091](https://github.com/fushengyim-dot/baoyan-zhihang/actions/runs/46413976091)）；`flow` 作业非必需，7s 通过，不进必过名单
 - **有据豁免**：[`.trivyignore.yaml`](https://github.com/fushengyim-dot/baoyan-zhihang/blob/master/.trivyignore.yaml) 仅 2 条 `libssl3t64`，写明 `fix_deferred`、影响面（只用于出站 TLS、6333/6334 不对外）与到期日 2026-12-31；其余镜像零豁免
 - **演示录屏**：待录制。计划顺序：跑 `make check` 看全绿 → 学生端三页 → 教师端两入口 → 学生直调接口被 403。上传后把网盘地址回填到报告开头
 
