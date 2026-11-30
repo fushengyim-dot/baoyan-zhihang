@@ -3,10 +3,18 @@ package repository
 import (
 	"context"
 	"errors"
+	"time"
 )
 
 var ErrNotFound = errors.New("not found")
 var ErrIdempotencyConflict = errors.New("idempotency conflict")
+
+// VolunteerPlanLockedError 表示方案处于提交后的 48 小时锁定期，Until 为解锁时刻。
+type VolunteerPlanLockedError struct{ Until time.Time }
+
+func (e VolunteerPlanLockedError) Error() string {
+	return "volunteer plan locked until " + e.Until.UTC().Format(time.RFC3339)
+}
 
 type N3Store interface {
 	CreateSession(context.Context, string, string) error
