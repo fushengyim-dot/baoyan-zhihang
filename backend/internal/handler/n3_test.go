@@ -420,3 +420,34 @@ func TestTeacherVolunteerPlanListRoleBoundary(t *testing.T) {
 		})
 	}
 }
+
+func TestVolunteerPlanEnforcesOfficialLimits(t *testing.T) {
+	store := &fakeN3{sessions: map[string]string{"student-one": "n3-student-1"}}
+	h := WithN3(http.NotFoundHandler(), true, service.N3{Store: store})
+	request := func(key, body string) *httptest.ResponseRecorder {
+		r := httptest.NewRequest(http.MethodPut, "/api/v1/student-volunteer-plans/me", strings.NewReader(body))
+		r.AddCookie(&http.Cookie{Name: "n3_session", Value: "student-one"})
+		r.Header.Set("Idempotency-Key", key)
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, r)
+		return w
+	}
+	choice := func(i int) string {
+		return `{"institution":"示例大学` + string(rune('0'+i)) + `","college":"计算学院","program":"计算机"}`
+	}
+	four := `{"title":"四个平行志愿","choices":[` + choice(1) + `,` + choice(2) + `,` + choice(3) + `,` + choice(4) + `]}`
+	if got := request("plan-four", four); got.Code != http.StatusConflict {
+		t.Fatalf("fourth parallel choice accepted: status=%d body=%s", got.Code, got.Body.String())
+	}
+	first := request("plan-first", `{"title":"第一志愿","choices":[`+choice(1)+`]}`)
+	if first.Code != http.StatusCreated {
+		t.Fatalf("first submission status=%d body=%s", first.Code, first.Body.String())
+	}
+	second := request("plan-second", `{"title":"锁定后再改","choices":[`+choice(2)+`]}`)
+	if second.Code != http.StatusConflict {
+		t.Fatalf("plan changed inside 48h lock: status=%d body=%s", second.Code, second.Body.String())
+	}
+	if !strings.Contains(second.Body.String(), "lock_until") {
+		t.Fatalf("lock response lacks lock_until: %s", second.Body.String())
+	}
+}
