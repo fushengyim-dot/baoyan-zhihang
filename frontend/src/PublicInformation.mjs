@@ -5,6 +5,7 @@ import {StudentPrivacyNotice} from './StudentPrivacyNotice.mjs';
 const h=React.createElement;
 const modes=[['directory','院校库'],['direct','直接检索'],['calendar','日历']];
 const emptyFilters={institution:'',college:'',expected_publish_from:'',expected_publish_to:''};
+const entryStatus={closed:'本年度报名已截止',open:'报名进行中',pending:'待发布'};
 
 async function readData(url){
  const response=await fetch(url,{signal:AbortSignal.timeout(5000)});
@@ -33,6 +34,7 @@ export function InformationPage(){
  const [directoryRetry,setDirectoryRetry]=useState(0);
  const [directorySearch,setDirectorySearch]=useState('');
  const [institutionDetail,setInstitutionDetail]=useState(null);
+ const [collegeView,setCollegeView]=useState(null);
  const [filters,setFilters]=useState({...emptyFilters});
  const [applied,setApplied]=useState({...emptyFilters});
  const [page,setPage]=useState(null);
@@ -89,9 +91,20 @@ export function InformationPage(){
  const update=(key,value)=>setFilters(previous=>({...previous,[key]:value}));
 
  async function openInstitution(item){
+  setCollegeView(null);
   setInstitutionDetail({loading:true});
-  try{setInstitutionDetail(await readData('/api/v1/public-institutions/'+encodeURIComponent(item.id)));}
-  catch{setInstitutionDetail({error:true});}
+  try{
+   const detail=await readData('/api/v1/public-institutions/'+encodeURIComponent(item.id));
+   let directory=[];
+   try{directory=await readData('/api/v1/public-institutions/'+encodeURIComponent(item.id)+'/colleges');}catch{directory=[];}
+   setInstitutionDetail({...detail,collegeDirectory:directory});
+  }catch{setInstitutionDetail({error:true});}
+ }
+ async function openCollege(college){
+  setCollegeView({loading:true,college});
+  const institutionID=institutionDetail?.id;
+  try{setCollegeView({college,entries:await readData('/api/v1/public-institutions/'+encodeURIComponent(institutionID)+'/colleges/'+encodeURIComponent(college.id)+'/entries')});}
+  catch{setCollegeView({college,error:true});}
  }
  async function openInformation(item){
   setSelectedInfo({loading:true});
@@ -164,14 +177,36 @@ export function InformationPage(){
              h('a',{href:entry.registration_url,target:'_blank',rel:'noreferrer'},'报名入口（虚构演示链接）'))))
           : h('p',null,'这一天没有预计发布信息。')))));
   }else if(mode==='directory'&&institutionDetail){
-   const detailContent=institutionDetail.loading?h('p',{role:'status'},'正在读取院校资料…'):institutionDetail.error?h('div',{role:'alert'},h('p',null,'院校资料读取失败。'),h('button',{type:'button',onClick:()=>setInstitutionDetail(null)},'返回院校库')):h(React.Fragment,null,
-    h('p',{className:'meta'},institutionDetail.region),h('p',null,institutionDetail.description),
-    h('h3',null,'学院'),h('ul',{className:'plain-list'},...(institutionDetail.colleges||[]).map(college=>h('li',{key:college},college))),
-    h('h3',null,'招生信息与报名入口'),h('p',{className:'data-note'},'链接为虚构演示地址，不能用于真实报名。'),
-    h('div',{className:'results'},...(institutionDetail.admission_entries||[]).map(entry=>h('article',{className:'result-row',key:entry.id},
-     h('h4',null,entry.title),h('p',{className:'meta'},'预计发布时间：'+(entry.expected_publication_on||'暂未估计')),
-     h('a',{href:entry.registration_url,target:'_blank',rel:'noreferrer'},'报名入口（演示链接）'),
-     h('p',{className:'meta'},'来源：'+entry.source_title+'；来源标注日期：'+(entry.source_published_on||'未提供'))))));
+   let detailContent;
+   if(institutionDetail.loading){
+    detailContent=h('p',{role:'status'},'正在读取院校资料…');
+   }else if(institutionDetail.error){
+    detailContent=h('div',{role:'alert'},h('p',null,'院校资料读取失败。'),h('button',{type:'button',onClick:()=>setInstitutionDetail(null)},'返回院校库'));
+   }else{
+    const head=[h('p',{key:'region',className:'meta'},institutionDetail.region),h('p',{key:'desc'},institutionDetail.description)];
+    if(collegeView){
+     const body=[h('button',{key:'back',type:'button',className:'text-button',onClick:()=>setCollegeView(null)},'← 返回学院列表'),h('h3',{key:'title'},(collegeView.college?.name||'学院')+' · 招生信息')];
+     if(collegeView.loading){body.push(h('p',{key:'status',role:'status'},'正在读取该学院信息…'));}
+     else if(collegeView.error){body.push(h('div',{key:'error',role:'alert'},h('p',null,'该学院信息读取失败。'),h('button',{type:'button',onClick:()=>openCollege(collegeView.college)},'重试')));}
+     else if((collegeView.entries||[]).length===0){body.push(h('p',{key:'empty'},'该学院暂无可核验的招生信息。'));}
+     else{
+      body.push(h('div',{key:'results',className:'results'},...collegeView.entries.map(entry=>h('article',{className:'result-row',key:entry.id},
+       h('h4',null,entry.title),
+       h('p',{className:'meta'},entryStatus[entry.status]||entry.status||'状态未标注'),
+       entry.source_url&&h('a',{href:entry.source_url,target:'_blank',rel:'noreferrer'},'查看来源'),
+       h('p',{className:'meta'},'来源：'+(entry.source_title||'未标注')+'；核验日期：'+(entry.verified_at||'未记录'))))));
+     }
+     detailContent=h(React.Fragment,null,...head,...body);
+    }else{
+     const directory=institutionDetail.collegeDirectory||[];
+     const collegeChildren=directory.length===0
+      ? [...(institutionDetail.colleges||[])].map(college=>h('li',{key:college},college))
+      : directory.map(college=>h('li',{key:college.id},
+        h('button',{type:'button',className:'text-button',onClick:()=>openCollege(college)},college.name),
+        h('p',{className:'meta'},college.year+' 年 · '+((college.entries||[]).length)+' 条招生信息')));
+     detailContent=h(React.Fragment,null,...head,h('h3',null,'学院'),h('ul',{className:'plain-list'},...collegeChildren));
+    }
+   }
    content=h(React.Fragment,null,modeNav,h('section',{className:'plain-panel'},h('button',{type:'button',className:'text-button',onClick:()=>setInstitutionDetail(null)},'← 返回院校库'),h('h2',null,institutionDetail.name||'院校资料'),detailContent));
   }else if(mode==='directory'){
    content=h(React.Fragment,null,modeNav,h('section',{className:'directory-panel'},
