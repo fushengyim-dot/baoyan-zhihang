@@ -18,8 +18,8 @@
 - [x] 3.5 转绿
 
 ## 4. 收口
-- [ ] 4.1 `make check` 九项全绿
-- [ ] 4.2 三查 + `reports/review-06.md`
+- [x] 4.1 `make check` 九项全绿
+- [x] 4.2 三查 + `reports/review-06.md`
 - [ ] 4.3 报告第 2/3 节补 C 批证据
 
 ## 5. 归档
