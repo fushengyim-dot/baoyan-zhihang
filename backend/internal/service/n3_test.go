@@ -247,3 +247,34 @@ func TestNormalGenerateReportEvidenceAndInsufficientBasis(t *testing.T) {
 		})
 	}
 }
+
+func TestReportGivesThreeTiersWithoutAbsoluteClaims(t *testing.T) {
+	profile, _ := json.Marshal(ProfileInput{
+		Institution: "示例本科院校甲", Grade: 3, Major: "计算机", Summary: "专业前 15%",
+		Experiences: []string{"课程项目"}, Preferences: []string{"计算与智能方向"},
+	})
+	store := &n3ReportStore{profile: profile}
+	if _, _, err := (N3{Store: store, Catalog: store}).Generate(context.Background(), "synthetic-student", "student", "request-tiers"); err != nil {
+		t.Fatal(err)
+	}
+	var report struct {
+		Summary string `json:"summary"`
+	}
+	if err := json.Unmarshal(store.report, &report); err != nil {
+		t.Fatal(err)
+	}
+	for _, tier := range []string{"冲刺", "匹配", "保底"} {
+		if !strings.Contains(report.Summary, tier) {
+			t.Fatalf("report missing tier %s: %s", tier, report.Summary)
+		}
+	}
+	if !strings.Contains(report.Summary, "依据") {
+		t.Fatalf("tiers lack evidence basis: %s", report.Summary)
+	}
+	forbidden := []string{"稳上", "必录", "100%"}
+	for _, word := range forbidden {
+		if strings.Contains(report.Summary, word) {
+			t.Fatalf("report contains absolute claim %q: %s", word, report.Summary)
+		}
+	}
+}
