@@ -30,3 +30,12 @@ npm --prefix frontend run build
 
 - 本节结果必须写“手段 / 查了什么 / 判据 / 结果”四段，不能只写“通过了”。
 - CI 由红转绿的两次 run 编号都要留档，供报告第 5 节引用。
+
+---
+
+# 归档留底（2026-11-30）
+
+- 分类：C 废弃
+- 代码证据：被 A 批 `2026-11-29-a-role-navigation`、B 批 `2026-11-30-b-catalog-drilldown`、C 批 `2026-12-01-c-positioning-and-simulation` 直接取代。
+- 结论与遗留：无独立遗留项。不并入长期基线。
+- 说明：本 change 已于 2026-11-30 按 `reports/legacy-change-audit.md` 审计结论归档；除已并入既有基线的能力外，本目录 Requirement 不回灌 `openspec/specs/` 长期基线。

@@ -84,7 +84,8 @@ def main(argv: list[str]) -> int:
         print(f"[{issue.kind}] {issue.change}: {issue.message}")
     if not issues:
         print("flow check: 未发现流程缺项")
-    elif args.mode == "strict":
+        return 0
+    if args.mode == "strict":
         return 1
     print(f"flow check: observe 模式，{len(issues)} 条记录不阻塞合并")
     return 0
