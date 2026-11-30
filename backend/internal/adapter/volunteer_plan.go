@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+	"time"
 
 	"group-platform/internal/repository"
 )
@@ -44,6 +45,15 @@ func (s N3Store) SaveVolunteerPlan(ctx context.Context, owner, key, requestHash,
 		return prior, version, tx.Commit()
 	}
 	if err != sql.ErrNoRows {
+		return "", 0, err
+	}
+	var latestID string
+	var latestCreated time.Time
+	if err = tx.QueryRowContext(ctx, `SELECT id,created_at FROM student_volunteer_plans WHERE account_id=? ORDER BY version_no DESC LIMIT 1`, owner).Scan(&latestID, &latestCreated); err == nil {
+		if until := latestCreated.Add(48 * time.Hour); time.Now().Before(until) {
+			return "", 0, repository.VolunteerPlanLockedError{Until: until}
+		}
+	} else if err != sql.ErrNoRows {
 		return "", 0, err
 	}
 	if err = tx.QueryRowContext(ctx, `SELECT COALESCE(MAX(version_no),0)+1 FROM student_volunteer_plans WHERE account_id=?`, owner).Scan(&version); err != nil {

@@ -5,6 +5,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"group-platform/internal/repository"
 	"group-platform/internal/service"
 	"io"
 	"log/slog"
@@ -209,12 +210,23 @@ func WithN3(next http.Handler, enabled bool, n service.N3, loggers ...*slog.Logg
 				return
 			}
 			var plan service.VolunteerPlanInput
-			if !n3DecodeLimit(w, r, &plan, 16*1024) || !plan.Validate() {
+			if !n3DecodeLimit(w, r, &plan, 16*1024) {
+				n3JSON(w, 400, "INVALID_ARGUMENT", nil)
+				return
+			}
+			if len(plan.Choices) > 3 {
+				n3JSON(w, 409, "CONFLICT", map[string]any{"limit": 3})
+				return
+			}
+			if !plan.Validate() {
 				n3JSON(w, 400, "INVALID_ARGUMENT", nil)
 				return
 			}
 			id, version, err := n.SaveVolunteerPlan(r.Context(), owner, key, plan)
-			if errors.Is(err, service.ErrIdempotencyConflict) {
+			var locked repository.VolunteerPlanLockedError
+			if errors.As(err, &locked) {
+				n3JSON(w, 409, "CONFLICT", map[string]any{"lock_until": locked.Until.UTC().Format(time.RFC3339)})
+			} else if errors.Is(err, service.ErrIdempotencyConflict) {
 				n3JSON(w, 409, "CONFLICT", nil)
 			} else if errors.Is(err, service.ErrN3NotFound) {
 				n3JSON(w, 404, "NOT_FOUND", nil)

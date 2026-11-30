@@ -10,6 +10,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 )
 
 type fakeN3 struct {
@@ -19,6 +20,7 @@ type fakeN3 struct {
 	reportOwners map[string]string
 	plans        map[string][]byte
 	planKeys     map[string]map[string]fakePlanReplay
+	planLocked   map[string]time.Time
 	searchEvents []fakeSearchEvent
 }
 
@@ -33,6 +35,9 @@ type fakePlanReplay struct {
 }
 
 func (f *fakeN3) SaveVolunteerPlan(_ context.Context, owner, key, hash, id string, body []byte) (string, int, error) {
+	if f.planLocked == nil {
+		f.planLocked = map[string]time.Time{}
+	}
 	if f.planKeys == nil {
 		f.planKeys = map[string]map[string]fakePlanReplay{}
 	}
@@ -45,6 +50,10 @@ func (f *fakeN3) SaveVolunteerPlan(_ context.Context, owner, key, hash, id strin
 		}
 		return prior.id, prior.version, nil
 	}
+	if until, ok := f.planLocked[owner]; ok && time.Now().Before(until) {
+		return "", 0, repository.VolunteerPlanLockedError{Until: until}
+	}
+	defer func() { f.planLocked[owner] = time.Now().Add(48 * time.Hour) }()
 	if f.plans == nil {
 		f.plans = map[string][]byte{}
 	}
