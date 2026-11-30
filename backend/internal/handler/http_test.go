@@ -216,3 +216,10 @@ func TestBoundaryDeadline(t *testing.T) {
 		t.Fatal("probe deadline not enforced")
 	}
 }
+
+func (failingPublicRepository) ListPublicColleges(context.Context, string) ([]repository.PublicCollege, bool, error) {
+	return nil, false, errors.New("private storage failure")
+}
+func (failingPublicRepository) ListPublicEntries(context.Context, string, string) ([]repository.PublicAdmissionEntry, bool, error) {
+	return nil, false, errors.New("private storage failure")
+}
