@@ -30,7 +30,9 @@
 | 门禁记录 | [`reports/gate-ci.md`](https://github.com/fushengyim-dot/baoyan-zhihang/blob/master/reports/gate-ci.md) | 手段/判据/结果、18 次 CI 红绿表、分支保护设置与直推被拒原文 |
 | 验证编排 | [`scripts/check_all.sh`](https://github.com/fushengyim-dot/baoyan-zhihang/blob/master/scripts/check_all.sh)、`deploy/checks.Dockerfile` | 本机与容器两种模式跑同一份九项清单 |
 | 漏洞豁免清单 | [`.trivyignore.yaml`](https://github.com/fushengyim-dot/baoyan-zhihang/blob/master/.trivyignore.yaml) | 仅 2 条上游无补丁的 CVE，带理由、影响面与到期日 |
-| B 批规约与红灯 | [`openspec/changes/2026-11-30-b-catalog-drilldown/`](https://github.com/fushengyim-dot/baoyan-zhihang/tree/master/openspec/changes/2026-11-30-b-catalog-drilldown)、[`reports/red-03.md`](https://github.com/fushengyim-dot/baoyan-zhihang/blob/master/reports/red-03.md) | 3 条 Requirement（三级下钻/无来源不入学生端/截止后仍可读）＋ 404 红灯原文 |
+| B 批规约与红灯 | [`openspec/changes/archive/2026-11-30-b-catalog-drilldown/`](https://github.com/fushengyim-dot/baoyan-zhihang/tree/master/openspec/changes/archive/2026-11-30-b-catalog-drilldown)、[`reports/red-03.md`](https://github.com/fushengyim-dot/baoyan-zhihang/blob/master/reports/red-03.md) | 3 条 Requirement（三级下钻/无来源不入学生端/截止后仍可读）＋ 404 红灯原文 |
+| B 批评审记录 | [`reports/review-05.md`](https://github.com/fushengyim-dot/baoyan-zhihang/blob/master/reports/review-05.md) | 七条验证（含两条故意违规种子被服务端丢弃、拒绝原因落日志） |
+| B 批基线 | [`openspec/specs/institution-catalog-drilldown/spec.md`](https://github.com/fushengyim-dot/baoyan-zhihang/blob/master/openspec/specs/institution-catalog-drilldown/spec.md) | 归档时把 `source_date` 允许为空的口径写进基线，避免文档与实现不一致 |
 | 交付流程与范围 | 飞书：[`第11课-交付流程.md`](https://my.feishu.cn/file/BPe7bepHToyfnIxsMAjceL6cnGd)、[`第11课-改版范围-第0步.md`](https://my.feishu.cn/file/AkUybIWceoNao9xANC5cKscInIf) | 九步流程、三记录节点、本期改三处与不做三条 |
 
 七类核查问题与检查手段（口径取自 `docs/code-review/checklist.md`，`AGENTS.md` 已改为指向同一份）：
@@ -73,7 +75,8 @@
 - **CI 门禁**：`gate` 与 `verify` 两个作业；`verify` 首次全绿是 [run 46283497301](https://github.com/fushengyim-dot/baoyan-zhihang/actions/runs/46283497301)（5 分 28 秒，含建镜像、起全套容器、真实浏览器跑完账号生命周期、从当前版本独立复现）
 - **分支保护**：`master` 必须走 PR、必须 `gate`+`verify` 双绿、管理员同样受限、禁强推。未开 PR 的直推被服务端拒绝，原文在 [`gate-ci.md`](https://github.com/fushengyim-dot/baoyan-zhihang/blob/master/reports/gate-ci.md)：
   `remote: - Changes must be made through a pull request.` / `! [remote rejected] HEAD -> master (protected branch hook declined)`
-- **走通的两个 PR**：[PR #1](https://github.com/fushengyim-dot/baoyan-zhihang/pull/1)（A 批改动，双绿后合并 `acf76ec`）、[PR #2](https://github.com/fushengyim-dot/baoyan-zhihang/pull/2)（归档与基线，双绿后合并 `386fa08`）
+- **走通的五个 PR**：[PR #1](https://github.com/fushengyim-dot/baoyan-zhihang/pull/1)（A 批改动，双绿后合并 `acf76ec`）、[PR #2](https://github.com/fushengyim-dot/baoyan-zhihang/pull/2)（归档与基线，`386fa08`）、[PR #3](https://github.com/fushengyim-dot/baoyan-zhihang/pull/3)（报告重写与口径统一，`9c94f4e`）、[PR #4](https://github.com/fushengyim-dot/baoyan-zhihang/pull/4)（B 批三级下钻接口，[gate pass 2m49s / verify pass 6m56s](https://github.com/fushengyim-dot/baoyan-zhihang/actions/runs/46378772354)）、[PR #5](https://github.com/fushengyim-dot/baoyan-zhihang/pull/5)（前端院校库三级下钻，[gate pass 2m31s / verify pass 5m54s](https://github.com/fushengyim-dot/baoyan-zhihang/actions/runs/46380223770)）、[PR #6](https://github.com/fushengyim-dot/baoyan-zhihang/pull/6)（B 批收口与归档，`0658428`）
+- **红灯真能拦住**：PR #4 刚开时只推了规约与红灯用例，`gate` 报 fail（[run 46376816083](https://github.com/fushengyim-dot/baoyan-zhihang/actions/runs/46376816083)，1 分 36 秒），PR 状态 `BLOCKED`；实现转绿后才变成双绿合并——不是"先合并再补测试"
 - **有据豁免**：[`.trivyignore.yaml`](https://github.com/fushengyim-dot/baoyan-zhihang/blob/master/.trivyignore.yaml) 仅 2 条 `libssl3t64`，写明 `fix_deferred`、影响面（只用于出站 TLS、6333/6334 不对外）与到期日 2026-12-31；其余镜像零豁免
 - **演示录屏**：待录制。计划顺序：跑 `make check` 看全绿 → 学生端三页 → 教师端两入口 → 学生直调接口被 403。上传后把网盘地址回填到报告开头
 
