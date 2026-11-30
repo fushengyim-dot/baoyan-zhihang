@@ -36,6 +36,10 @@
 | C 批规约与红灯 | [`openspec/changes/archive/2026-12-01-c-positioning-and-simulation/`](https://github.com/fushengyim-dot/baoyan-zhihang/tree/master/openspec/changes/archive/2026-12-01-c-positioning-and-simulation)、[`reports/red-06.md`](https://github.com/fushengyim-dot/baoyan-zhihang/blob/master/reports/red-06.md) | 4 条 Requirement（六段可回退/报告只给区间/复刻官方填报约束/演练声明）＋ 第四个志愿被接受为 201 的红灯原文 |
 | C 批评审记录 | [`reports/review-06.md`](https://github.com/fushengyim-dot/baoyan-zhihang/blob/master/reports/review-06.md) | 六条验证：六段目录、三档无绝对话术、3 个上限、48 小时锁定、字段边界、前后端回归 |
 | C 批基线 | [`openspec/specs/positioning-and-simulation/spec.md`](https://github.com/fushengyim-dot/baoyan-zhihang/blob/master/openspec/specs/positioning-and-simulation/spec.md) | 六段问卷、三档区间、志愿锁定与演练声明成为长期基线 |
+| flow 规约与红灯 | [`openspec/changes/archive/2026-12-02-flow-process-gate/`](https://github.com/fushengyim-dot/baoyan-zhihang/tree/master/openspec/changes/archive/2026-12-02-flow-process-gate)、[`reports/red-07.md`](https://github.com/fushengyim-dot/baoyan-zhihang/blob/master/reports/red-07.md) | 4 条 Requirement（四件套齐全/勾选可核对/引用记录必须存在/观察版不阻塞）＋ strict 缺件 fixture 退出 1 的探针记录 |
+| flow 评审记录 | [`reports/review-07.md`](https://github.com/fushengyim-dot/baoyan-zhihang/blob/master/reports/review-07.md) | 六种情形单测、双模式退出码、真实仓库基线扫描、CI 非必需作业配置 |
+| flow 基线 | [`openspec/specs/process-gate/spec.md`](https://github.com/fushengyim-dot/baoyan-zhihang/blob/master/openspec/specs/process-gate/spec.md) | 流程门禁规则成为长期基线；转必需需单独决议并写明切换依据 |
+| 流程门禁脚本 | [`scripts/check_flow.py`](https://github.com/fushengyim-dot/baoyan-zhihang/blob/master/scripts/check_flow.py)、`scripts/test_check_flow.py` | 扫 `openspec/changes/`：缺件、未勾选、reports 悬空引用；`--mode observe` 退出 0、`--mode strict` 有问题退出 1 |
 | 交付流程与范围 | 飞书：[`第11课-交付流程.md`](https://my.feishu.cn/file/BPe7bepHToyfnIxsMAjceL6cnGd)、[`第11课-改版范围-第0步.md`](https://my.feishu.cn/file/AkUybIWceoNao9xANC5cKscInIf) | 九步流程、三记录节点、本期改三处与不做三条 |
 
 七类核查问题与检查手段（口径取自 `docs/code-review/checklist.md`，`AGENTS.md` 已改为指向同一份）：
@@ -62,6 +66,7 @@
 | 6 | 脚本 `go test ./internal/handler/ -run TestInstitutionCollegeDrilldown` | 院校库三级下钻：`GET /public-institutions/{id}/colleges` | 断言 200 且学院项含 `year`/`entries`，条目含 `source_url`/`verified_at`/`status` | **红：404 NOT_FOUND**（路径不存在，被当成院校编号）→ 加三级路由与服务层过滤后转绿；故意塞入"缺核验日期"与"非 https 来源"两条，断言它们不泄漏到学生端。记录：[`red-03.md`](https://github.com/fushengyim-dot/baoyan-zhihang/blob/master/reports/red-03.md) |
 | 8 | 脚本 `go test ./internal/service/ -run TestReportGivesThreeTiers`、`go test ./internal/handler/ -run TestVolunteerPlanEnforcesOfficialLimits`、`node --test tests/positioning-segments.test.mjs tests/volunteer-limits.test.mjs` | 六段目录与完成标记；三档区间且不含绝对话术；第 4 个志愿 409；锁定后 409 带 `lock_until` | 通过；转绿前第四个志愿返回 201、报告摘要缺三档（`reports/red-06.md`） |
 | 7 | 人工确认（用户看截图） | 学生端「项目与导师」页签是否该存在 | 对照第 0 步范围：学生端不该有导师目录 | 确认应删 → 删 `PublicInformation.mjs` 的 `catalog` 模式与对应旧断言（旧测试固化了错误行为） |
+| 9 | 脚本 `scripts/test_check_flow.py`、`scripts/check_flow.py` | 流程四件套、tasks 勾选、reports 引用是否齐全 | 缺件 fixture 在 strict 退出 1、observe 退出 0；齐全 fixture 无问题；`archive/` 不扫描 | 通过（3 用例 OK）；首跑红灯为 `ModuleNotFoundError`，记录：[`red-07.md`](https://github.com/fushengyim-dot/baoyan-zhihang/blob/master/reports/red-07.md) |
 
 七条里六条由机器发现（脚本、CI、扫描器），人工只确认第 7 条这种“机器给不出判据”的需求意图，且确认后立刻写成规约与用例。
 
@@ -82,6 +87,7 @@
 - **走通的五个 PR**：[PR #1](https://github.com/fushengyim-dot/baoyan-zhihang/pull/1)（A 批改动，双绿后合并 `acf76ec`）、[PR #2](https://github.com/fushengyim-dot/baoyan-zhihang/pull/2)（归档与基线，`386fa08`）、[PR #3](https://github.com/fushengyim-dot/baoyan-zhihang/pull/3)（报告重写与口径统一，`9c94f4e`）、[PR #4](https://github.com/fushengyim-dot/baoyan-zhihang/pull/4)（B 批三级下钻接口，[gate pass 2m49s / verify pass 6m56s](https://github.com/fushengyim-dot/baoyan-zhihang/actions/runs/46378772354)）、[PR #5](https://github.com/fushengyim-dot/baoyan-zhihang/pull/5)（前端院校库三级下钻，[gate pass 2m31s / verify pass 5m54s](https://github.com/fushengyim-dot/baoyan-zhihang/actions/runs/46380223770)）、[PR #6](https://github.com/fushengyim-dot/baoyan-zhihang/pull/6)（B 批收口与归档，`0658428`）
 - **红灯真能拦住**：PR #4 刚开时只推了规约与红灯用例，`gate` 报 fail（[run 46376816083](https://github.com/fushengyim-dot/baoyan-zhihang/actions/runs/46376816083)，1 分 36 秒），PR 状态 `BLOCKED`；实现转绿后才变成双绿合并——不是"先合并再补测试"
 - **C 批两个 PR**：[PR #8](https://github.com/fushengyim-dot/baoyan-zhihang/pull/8)（红灯用例＋志愿上限/锁定后端，[verify pass 5m46s](https://github.com/fushengyim-dot/baoyan-zhihang/actions/runs/46383535804)）、[PR #9](https://github.com/fushengyim-dot/baoyan-zhihang/pull/9)（六段问卷与三档报告，首次 verify 红在真实浏览器验收：未激活段落禁用了输入；取消禁用后 [gate pass 2m58s / verify pass 7m28s](https://github.com/fushengyim-dot/baoyan-zhihang/actions/runs/46409535116)）
+- **流程门禁观察版**：CI 另有非必需 `flow` 作业，跑 `scripts/check_flow.py --mode observe` 与对应单测；缺项只列报告、退出 0，不进分支保护必过名单，转必需需单独决议。真实仓库历史遗留未归档 change 以观察报告留底，不阻塞合并。
 - **有据豁免**：[`.trivyignore.yaml`](https://github.com/fushengyim-dot/baoyan-zhihang/blob/master/.trivyignore.yaml) 仅 2 条 `libssl3t64`，写明 `fix_deferred`、影响面（只用于出站 TLS、6333/6334 不对外）与到期日 2026-12-31；其余镜像零豁免
 - **演示录屏**：待录制。计划顺序：跑 `make check` 看全绿 → 学生端三页 → 教师端两入口 → 学生直调接口被 403。上传后把网盘地址回填到报告开头
 

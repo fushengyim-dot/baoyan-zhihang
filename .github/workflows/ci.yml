@@ -15,3 +15,17 @@ jobs:
         run: make check-security
       - name: 构建镜像（编号=提交 SHA，可反查）
         run: docker build -t course-platform-api:${{ github.sha }} ./backend
+
+  flow:
+    name: flow (observe, non-blocking)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - name: 流程门禁单测
+        run: python3 -m unittest discover -s scripts -p 'test_check_flow.py'
+      - name: 流程门禁观察扫描（缺项只报告，不阻塞合并）
+        run: python3 scripts/check_flow.py --mode observe
