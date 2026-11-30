@@ -23,5 +23,5 @@
 - [ ] 4.3 报告第 2/3 节补 C 批证据
 
 ## 5. 归档
-- [ ] 5.1 change 入 archive
-- [ ] 5.2 Requirement 并入 `openspec/specs/positioning-and-simulation/spec.md`
+- [x] 5.1 change 入 archive
+- [x] 5.2 Requirement 并入 `openspec/specs/positioning-and-simulation/spec.md`
