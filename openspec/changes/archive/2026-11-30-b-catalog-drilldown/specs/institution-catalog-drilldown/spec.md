@@ -13,12 +13,12 @@
 
 #### Scenario: 从学院进入招生信息
 - **WHEN** 学生请求 `GET /api/v1/public-institutions/{institution}/colleges/{college}/entries`
-- **THEN** 返回 200，数组中每项含 `title`、`source_url`、`source_date`、`verified_at`
+- **THEN** 返回 200，数组中每项含 `title`、`source_url`、`verified_at`，`source_date` 可为空
 - **AND** 学院不属于该院校时返回 404，不返回空数组冒充成功
 
 ### Requirement: 无来源的招生信息不得进入学生端
 
-每条招生信息 MUST 同时具备 `source_url`、`source_date`、`verified_at` 三项；缺任一项的记录 MUST 在服务端被过滤，学生端列表与详情都不得出现。前端 MUST NOT 承担这项过滤。
+每条招生信息 MUST 同时具备 `source_url` 与 `verified_at`；`source_date`（页面发布日期）在原始数据缺失时 MAY 为空。缺 `source_url`、缺 `verified_at` 或来源不是 https 的记录 MUST 在服务端被过滤，学生端列表与详情都不得出现。前端 MUST NOT 承担这项过滤。
 
 #### Scenario: 缺核验日期的条目被服务端丢弃
 - **WHEN** 仓储中存在一条 `verified_at` 为空的招生信息
