@@ -3,8 +3,8 @@ import {StudentNav} from './StudentNav.mjs';
 import {StudentPrivacyNotice} from './StudentPrivacyNotice.mjs';
 const h=React.createElement;
 const identities=[['n3-student-1','合成学生甲'],['n3-student-2','合成学生乙'],['n3-teacher-1','合成教师']];
-const emptyProfile=()=>({institution:'',grade:'',major:'',summary:'',experiences:[],preferences:[]});
-const syntheticProfile=()=>({institution:'示例本科院校甲',grade:3,major:'计算机',summary:'合成成绩区间A',experiences:['合成课程项目'],preferences:['计算与智能方向']});
+const emptyProfile=()=>({institution:'',grade:'',major:'',summary:'',experiences:[],preferences:[],honors:[],plan:''});
+const syntheticProfile=()=>({institution:'示例本科院校甲',grade:3,major:'计算机',summary:'合成成绩区间A',experiences:['合成课程项目'],preferences:['计算与智能方向'],honors:['合成竞赛奖项'],plan:'9 月前完成材料梳理与联系准备。'});
 async function api(path,method='GET',data,headers={}){const r=await fetch(path,{method,credentials:'same-origin',headers:{...(data?{'Content-Type':'application/json'}:{}),...headers},body:data?JSON.stringify(data):undefined});const b=await r.json();if(!r.ok){const error=new Error(b.message||'请求失败');error.status=r.status;throw error}return b.data}
 function profileInputError(profile){
  const length=value=>Array.from(String(value??'')).length;
@@ -16,22 +16,63 @@ function profileInputError(profile){
  if(profile.experiences.some(item=>length(item.trim())<1||length(item)>300))return '每条经历需填写1–300个字符；空行可以留空。';
  if(profile.preferences.length>8)return '升学偏好最多填写8条，请调整后再提交。';
  if(profile.preferences.some(item=>length(item.trim())<1||length(item)>120))return '每条升学偏好需填写1–120个字符；空行可以留空。';
+ if(profile.honors.length>8)return '竞赛与荣誉最多填写8条，请调整后再提交。';
+ if(profile.honors.some(item=>length(item.trim())<1||length(item)>300))return '每条竞赛与荣誉需填写1–300个字符；空行可以留空。';
+ if(length(profile.plan.trim())>300)return '时间规划需填写300字以内。';
  return '';
 }
+const profileSegments=[
+ {title:'基本信息',required:'basic'},
+ {title:'学业成绩',required:'grade'},
+ {title:'科研经历',optional:'research'},
+ {title:'竞赛与荣誉',optional:'honors'},
+ {title:'目标院校',optional:'preference'},
+ {title:'时间规划',optional:'plan'}
+];
+
 function ProfileForm({profile,setProfile,onSubmit,onRestore,restoreBusy,retryPending}){
+ const [active,setActive]=useState(0);
+ const [done,setDone]=useState(()=>profileSegments.map(()=>false));
+ const [segmentNotice,setSegmentNotice]=useState('');
+ const length=value=>Array.from(String(value??'')).length;
+ const markDone=index=>setDone(previous=>previous.map((flag,i)=>i===index?true:flag));
+ function saveSegment(index){
+  setSegmentNotice('');
+  if(index===0&&(length(profile.institution.trim())<1||length(profile.major.trim())<1)){setSegmentNotice('请先填写本科院校和专业。');return;}
+  if(index===1&&(!Number.isInteger(profile.grade)||profile.grade<1||profile.grade>8||length(profile.summary.trim())<1)){setSegmentNotice('请先填写年级（1–8）和成绩 / 排名概况。');return;}
+  markDone(index);
+  setActive(previous=>Math.min(previous+1,profileSegments.length-1));
+ }
+ const textLines=value=>value.split(/\r?\n/).filter(item=>item.trim());
+ const section=(index,title,...controls)=>(
+  h('fieldset',{key:title,className:index===active?'segment-active':'segment-hidden'},
+   h('legend',null,`${index+1}. ${title}${done[index]?' · 已完成':''}`),
+   controls,
+   index<profileSegments.length-1&&h('button',{type:'button',onClick:()=>saveSegment(index)},'保存本段'),
+   index>0&&h('button',{type:'button',className:'text-button',onClick:()=>setActive(previous=>Math.max(previous-1,0))},'← 上一步'))
+ );
  return h('form',{onSubmit:e=>void onSubmit(e)},
   h('h2',null,'手动填写背景'),
   h('button',{type:'button',onClick:onRestore,disabled:restoreBusy},restoreBusy?'正在读取已保存内容…':'读取已保存档案和最近定位结果'),
-  h('label',null,'本科院校',h('input',{type:'text',value:profile.institution,maxLength:120,onChange:e=>setProfile(prev=>({...prev,institution:e.target.value})),required:true})),
-  h('label',null,'年级',h('input',{type:'number',value:profile.grade,min:1,max:8,onChange:e=>setProfile(prev=>({...prev,grade:Number(e.target.value)})),required:true})),
-  h('label',null,'专业',h('input',{type:'text',value:profile.major,maxLength:120,onChange:e=>setProfile(prev=>({...prev,major:e.target.value})),required:true})),
-  h('label',null,'成绩 / 排名概况',h('input',{type:'text',value:profile.summary,maxLength:300,onChange:e=>setProfile(prev=>({...prev,summary:e.target.value})),required:true})),
-  h('label',null,'经历（可选，每行一条，最多8条）',h('textarea',{value:profile.experiences.join('\n'),rows:4,onChange:e=>setProfile(prev=>({...prev,experiences:e.target.value.split(/\r?\n/).filter(item=>item.trim())}))})),
-  h('p',{className:'field-help'},'每条经历限1–300个字符。超出条数或长度时，提交前会提示调整，不会自动删减。'),
-  h('label',null,'升学偏好（可选，每行一条，最多8条）',h('textarea',{value:profile.preferences.join('\n'),rows:4,onChange:e=>setProfile(prev=>({...prev,preferences:e.target.value.split(/\r?\n/).filter(item=>item.trim())}))})),
-  h('p',{className:'field-help'},'每条偏好限1–120个字符。超出条数或长度时，提交前会提示调整，不会自动删减。'),
+  h('nav',{className:'segment-nav','aria-label':'问卷分段'},...profileSegments.map((seg,index)=>h('button',{type:'button',key:seg.title,onClick:()=>setActive(index)},`${index+1}. ${seg.title}${done[index]?' · 已完成':''}`))),
+  segmentNotice&&h('p',{role:'alert'},segmentNotice),
+  section(0,'基本信息',
+   h('label',null,'本科院校',h('input',{type:'text',value:profile.institution,maxLength:120,onChange:e=>setProfile(prev=>({...prev,institution:e.target.value})),required:true})),
+   h('label',null,'专业',h('input',{type:'text',value:profile.major,maxLength:120,onChange:e=>setProfile(prev=>({...prev,major:e.target.value})),required:true}))),
+  section(1,'学业成绩',
+   h('label',null,'年级',h('input',{type:'number',value:profile.grade,min:1,max:8,onChange:e=>setProfile(prev=>({...prev,grade:Number(e.target.value)})),required:true})),
+   h('label',null,'成绩 / 排名概况',h('input',{type:'text',value:profile.summary,maxLength:300,onChange:e=>setProfile(prev=>({...prev,summary:e.target.value})),required:true}))),
+  section(2,'科研经历',
+   h('label',null,'经历（可选，每行一条，最多8条）',h('textarea',{value:(profile.experiences||[]).join('\n'),rows:4,onChange:e=>setProfile(prev=>({...prev,experiences:textLines(e.target.value)}))}))),
+  section(3,'竞赛与荣誉',
+   h('label',null,'竞赛与荣誉（可选，每行一条，最多8条）',h('textarea',{value:(profile.honors||[]).join('\n'),rows:4,onChange:e=>setProfile(prev=>({...prev,honors:textLines(e.target.value)}))}))),
+  section(4,'目标院校',
+   h('label',null,'升学偏好（可选，每行一条，最多8条）',h('textarea',{value:(profile.preferences||[]).join('\n'),rows:4,onChange:e=>setProfile(prev=>({...prev,preferences:textLines(e.target.value)}))}))),
+  section(5,'时间规划',
+   h('label',null,'时间规划（可选，300字以内）',h('textarea',{value:profile.plan,rows:3,maxLength:300,onChange:e=>setProfile(prev=>({...prev,plan:e.target.value}))}))),
   h('button',{type:'submit',disabled:retryPending},retryPending?'档案已保存，请先重试定位报告':'提交档案并生成定位报告'));
 }
+
 export function N3Demo(){
  const [identity,setIdentity]=useState('');const [profile,setProfile]=useState(emptyProfile);const [result,setResult]=useState('');const [records,setRecords]=useState([]);const [error,setError]=useState('');
  const [restoreBusy,setRestoreBusy]=useState(false);const [reportBusy,setReportBusy]=useState(false);const [retryableReport,setRetryableReport]=useState(false);const pendingReport=useRef({key:'',id:''});

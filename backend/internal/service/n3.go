@@ -21,6 +21,8 @@ var ErrN3NotFound = repository.ErrNotFound
 var ErrIdempotencyConflict = repository.ErrIdempotencyConflict
 
 type ProfileInput struct {
+	Honors      []string `json:"honors"`
+	Plan        string   `json:"plan"`
 	Institution string   `json:"institution"`
 	Grade       int      `json:"grade"`
 	Major       string   `json:"major"`
@@ -75,7 +77,7 @@ type n3KnowledgeFixture struct {
 var approvedN3Knowledge = []n3KnowledgeFixture{{ID: "fixture-computing-v1", Version: "1", Status: "approved", Majors: []string{"计算机", "人工智能"}, Summary: "合成知识提示可继续了解计算与智能方向的课程准备，并补充项目实践。", Excerpt: "虚构审核条目：示例方向关注基础课程与项目实践。", Locator: "方向准备/课程与项目"}}
 
 func (p ProfileInput) Validate() bool {
-	if p.Grade < 1 || p.Grade > 8 || len(p.Experiences) > 8 || len(p.Preferences) > 8 {
+	if p.Grade < 1 || p.Grade > 8 || len(p.Experiences) > 8 || len(p.Preferences) > 8 || len(p.Honors) > 8 {
 		return false
 	}
 	if utf8Length(strings.TrimSpace(p.Institution)) < 1 || utf8Length(p.Institution) > 120 {
@@ -96,6 +98,14 @@ func (p ProfileInput) Validate() bool {
 		if utf8Length(strings.TrimSpace(x)) < 1 || utf8Length(x) > 120 {
 			return false
 		}
+	}
+	for _, x := range p.Honors {
+		if utf8Length(strings.TrimSpace(x)) < 1 || utf8Length(x) > 300 {
+			return false
+		}
+	}
+	if utf8Length(strings.TrimSpace(p.Plan)) > 300 {
+		return false
 	}
 	return true
 }
@@ -229,8 +239,13 @@ func (n N3) Generate(ctx context.Context, owner, role, key string) (string, int,
 	if err != nil {
 		return "", 0, err
 	}
-	positioned.Summary += "\n仅代表大体区间，具体去向还需考量个人能力等其他因素，仅作参考"
 	profileID := positioned.ProfileID
+	var profile ProfileInput
+	_ = json.Unmarshal(positioned.ProfilePayload, &profile)
+	positioned.Summary = tieredReportSummary(profile, positioned.Summary) + "\n仅代表大体区间，具体去向还需考量个人能力等其他因素，仅作参考"
+	if absolute := absoluteClaim(positioned.Summary); absolute != "" {
+		return "", 0, errors.New("report contains absolute claim: " + absolute)
+	}
 	report := map[string]any{"status": positioned.Status, "summary": positioned.Summary, "profile_id": profileID, "template_version": "n3-template-v1", "skill_versions": positioned.SkillVersions}
 	rb, _ := json.Marshal(report)
 	eb, _ := json.Marshal(positioned.Evidence)
@@ -246,4 +261,61 @@ func randomID() (string, error) {
 		return "", e
 	}
 	return hex.EncodeToString(b), nil
+}
+
+var absoluteClaimWords = []string{"稳上", "必录", "100%"}
+
+func absoluteClaim(text string) string {
+	for _, word := range absoluteClaimWords {
+		if strings.Contains(text, word) {
+			return word
+		}
+	}
+	return ""
+}
+
+// tieredReportSummary 只输出冲刺 / 匹配 / 保底三档区间，每档附依据；不写录取承诺。
+func tieredReportSummary(p ProfileInput, fallback string) string {
+	joinBounded := func(items []string, limit int) string {
+		cleaned := make([]string, 0, len(items))
+		for _, item := range items {
+			if text := strings.TrimSpace(item); text != "" {
+				cleaned = append(cleaned, text)
+			}
+		}
+		if len(cleaned) > limit {
+			cleaned = cleaned[:limit]
+		}
+		return strings.Join(cleaned, "、")
+	}
+	preference := joinBounded(p.Preferences, 3)
+	experience := joinBounded(p.Experiences, 3)
+	honor := joinBounded(p.Honors, 3)
+	tiers := [][2]string{
+		{"冲刺", "目标方向：" + orPlaceholder(preference, "未填写")},
+		{"匹配", "专业：" + orPlaceholder(p.Major, "未填写") + "；成绩概况：" + orPlaceholder(p.Summary, "未填写")},
+		{"保底", "本科院校：" + orPlaceholder(p.Institution, "未填写") + "；科研与竞赛经历：" + orPlaceholder(experience, "未填写") + orHonor(honor)},
+	}
+	lines := make([]string, 0, len(tiers)+1)
+	if fallback != "" {
+		lines = append(lines, fallback)
+	}
+	for _, tier := range tiers {
+		lines = append(lines, tier[0]+"：按当前材料归入该区间｜依据："+tier[1])
+	}
+	return strings.Join(lines, "\n")
+}
+
+func orPlaceholder(value, placeholder string) string {
+	if strings.TrimSpace(value) == "" {
+		return placeholder
+	}
+	return value
+}
+
+func orHonor(honor string) string {
+	if honor == "" {
+		return ""
+	}
+	return "；竞赛与荣誉：" + honor
 }
