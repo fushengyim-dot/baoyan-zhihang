@@ -40,6 +40,7 @@
 | flow 评审记录 | [`reports/review-07.md`](https://github.com/fushengyim-dot/baoyan-zhihang/blob/master/reports/review-07.md) | 六种情形单测、双模式退出码、真实仓库基线扫描、CI 非必需作业配置 |
 | flow 基线 | [`openspec/specs/process-gate/spec.md`](https://github.com/fushengyim-dot/baoyan-zhihang/blob/master/openspec/specs/process-gate/spec.md) | 流程门禁规则成为长期基线；转必需需单独决议并写明切换依据 |
 | 流程门禁脚本 | [`scripts/check_flow.py`](https://github.com/fushengyim-dot/baoyan-zhihang/blob/master/scripts/check_flow.py)、`scripts/test_check_flow.py` | 扫 `openspec/changes/`：缺件、未勾选、reports 悬空引用；`--mode observe` 退出 0、`--mode strict` 有问题退出 1 |
+| 遗留 change 审计 | [`reports/legacy-change-audit.md`](https://github.com/fushengyim-dot/baoyan-zhihang/blob/master/reports/legacy-change-audit.md) | 20 个 11 月旧 change 逐个对照代码分 A/B/C 三类归档；B/C 类不并入基线，deferred 项如实留底 |
 | 交付流程与范围 | 飞书：[`第11课-交付流程.md`](https://my.feishu.cn/file/BPe7bepHToyfnIxsMAjceL6cnGd)、[`第11课-改版范围-第0步.md`](https://my.feishu.cn/file/AkUybIWceoNao9xANC5cKscInIf) | 九步流程、三记录节点、本期改三处与不做三条 |
 
 七类核查问题与检查手段（口径取自 `docs/code-review/checklist.md`，`AGENTS.md` 已改为指向同一份）：
