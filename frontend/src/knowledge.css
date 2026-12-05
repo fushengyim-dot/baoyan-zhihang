@@ -14,6 +14,6 @@
 .knowledge-hit{padding:.85rem 1rem;border:1px solid #dfe4ec;border-radius:.6rem;background:#fff}
 .knowledge-hit-head{display:flex;flex-wrap:wrap;gap:.6rem;align-items:baseline;margin:0 0 .4rem}
 .knowledge-meta{font-size:.85rem;margin:.5rem 0}
-.knowledge-hit button{border:1px solid #c7cedb;border-radius:.4rem;background:#fff;padding:.3rem .7rem}
+.knowledge-hit button{border:1px solid #c7cedb;border-radius:.4rem;background:#fff;color:#174f6c;padding:.3rem .7rem;cursor:pointer}
 .knowledge-detail{padding:1rem;border:1px solid #dfe4ec;border-radius:.6rem;background:#fbfcfe}
 .knowledge-detail pre{white-space:pre-wrap;font-family:inherit;margin:.5rem 0 0}

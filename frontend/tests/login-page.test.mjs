@@ -92,8 +92,50 @@ test('已登录的账号直接进入自己的工作区', async () => {
   assert.deepEqual(landing, ['/teacher-dashboard']);
 });
 
+test('教师从学生页跳来时仍进入数据后台，不会落到学生页面', async () => {
+  installWindow('?next=%2Fpositioning');
+  globalThis.fetch = async (path) => (path === '/api/v1/accounts/me' ? response(null, 401) : response({ username: 'demo02', role: 'teacher' }));
+  let view;
+  await act(async () => {
+    view = TestRenderer.create(React.createElement(LoginPage));
+    await tick();
+  });
+  assert.doesNotMatch(text(view), /登录后回到 \/positioning/);
+  await act(async () => {
+    input(view.root, '账号').props.onChange({ target: { value: 'demo02' } });
+    input(view.root, '密码').props.onChange({ target: { value: 'Teacher123456789012' } });
+  });
+  await act(async () => {
+    submit(view.root).props.onSubmit(event);
+    await tick();
+  });
+  assert.deepEqual(landing, ['/teacher-dashboard']);
+  await act(async () => view.unmount());
+});
+
+test('教师从教师页跳来时回到那一页', async () => {
+  installWindow('?next=%2Fteacher-knowledge');
+  globalThis.fetch = async (path) => (path === '/api/v1/accounts/me' ? response(null, 401) : response({ username: 'demo02', role: 'teacher' }));
+  let view;
+  await act(async () => {
+    view = TestRenderer.create(React.createElement(LoginPage));
+    await tick();
+  });
+  assert.match(text(view), /登录后回到 \/teacher-knowledge/);
+  await act(async () => {
+    input(view.root, '账号').props.onChange({ target: { value: 'demo02' } });
+    input(view.root, '密码').props.onChange({ target: { value: 'Teacher123456789012' } });
+  });
+  await act(async () => {
+    submit(view.root).props.onSubmit(event);
+    await tick();
+  });
+  assert.deepEqual(landing, ['/teacher-knowledge']);
+  await act(async () => view.unmount());
+});
+
 test('改完密码回到登录页时说明原因', async () => {
-  installWindow('?reason=password&next=%2Fpositioning');
+  installWindow('?reason=password&next=%2Fteacher-knowledge');
   globalThis.fetch = async () => response(null, 401);
   let view;
   await act(async () => {
@@ -101,7 +143,7 @@ test('改完密码回到登录页时说明原因', async () => {
     await tick();
   });
   assert.match(text(view), /密码已修改，请重新登录/);
-  assert.match(text(view), /登录后回到 \/positioning/);
+  assert.match(text(view), /登录后回到 \/teacher-knowledge/);
   await act(async () => view.unmount());
 });
 
