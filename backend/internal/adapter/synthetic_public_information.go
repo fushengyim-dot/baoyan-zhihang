@@ -2,12 +2,14 @@ package adapter
 
 import (
 	"context"
+	"strings"
 	"time"
 
 	"group-platform/internal/repository"
 )
 
-// SyntheticPublicInformation is an in-memory demonstration fixture. No record or URL is real.
+// SyntheticPublicInformation 是本地演示用的只读种子。公开目录只放来源可核验的真实院校；
+// 缺核验日期或非 https 的条目仅保留在三级目录里，由服务层过滤，不进学生端公开视图。
 type SyntheticPublicInformation struct {
 	Items        []repository.PublicInformation
 	Institutions []repository.PublicInstitution
@@ -19,9 +21,6 @@ func NewSyntheticPublicInformation() SyntheticPublicInformation {
 		return repository.PublicAdmissionEntry{ID: id, Title: title, SourceTitle: title, SourceURL: url, VerifiedAt: date(verifiedAt), Status: status, RegistrationURL: url}
 	}
 	institutions := []repository.PublicInstitution{
-		{ID: "20000000-0000-4000-8000-000000000001", Name: "示例大学", Aliases: []string{"示大"}, Region: "华东 · 演示地区", Description: "虚构演示院校，用于预览院校资料和招生信息的浏览方式。", Colleges: []string{"计算与智能学院"}, AdmissionEntries: []repository.PublicAdmissionEntry{{ID: "30000000-0000-4000-8000-000000000001", Title: "计算与智能学院夏令营通知（演示）", ExpectedPublicationOn: date("2026-11-12"), RegistrationURL: "https://admission.example.invalid/demo/summer-camp", SourceTitle: "虚构演示来源（非真实发布）", SourcePublishedOn: date("2026-05-25")}}},
-		{ID: "20000000-0000-4000-8000-000000000002", Name: "东岭示范大学", Aliases: []string{"东岭大"}, Region: "华南 · 演示地区", Description: "虚构演示院校，展示校级资料和学院级信息入口。", Colleges: []string{"生命与环境学院"}, AdmissionEntries: []repository.PublicAdmissionEntry{{ID: "30000000-0000-4000-8000-000000000002", Title: "生命与环境学院开放日（演示）", ExpectedPublicationOn: date("2026-11-12"), RegistrationURL: "https://admission.example.invalid/demo/open-day", SourceTitle: "虚构演示来源（非真实发布）", SourcePublishedOn: date("2026-06-12")}}},
-		{ID: "20000000-0000-4000-8000-000000000003", Name: "北川演示学院", Aliases: []string{"北川院"}, Region: "华北 · 演示地区", Description: "虚构演示院校，所有名称、链接和日期均为演示数据。", Colleges: []string{"电子工程系"}, AdmissionEntries: []repository.PublicAdmissionEntry{{ID: "30000000-0000-4000-8000-000000000003", Title: "电子工程系预推免说明（演示）", ExpectedPublicationOn: date("2026-11-20"), RegistrationURL: "https://admission.example.invalid/demo/pre-recommendation", SourceTitle: "虚构演示来源（非真实发布）", SourcePublishedOn: date("2026-05-17")}}},
 		{ID: "20000000-0000-4000-8000-000000000004", Name: "北京大学", Aliases: []string{"北大", "PKU"}, Region: "华北 · 北京", Description: "真实院校：来源与核验日期取自 official_sources.csv。", Colleges: []string{"计算机学院", "国际法学院", "燕京学堂"}, CollegeDirectory: []repository.PublicCollege{
 			{ID: "40000000-0000-4000-8000-000000000001", Name: "计算机学院", Year: 2027, Entries: []repository.PublicAdmissionEntry{
 				entry("30000000-0000-4000-8000-000000000011", "研究生招生栏目（2026 年度）", "https://cs.pku.edu.cn/zsxx/yjszs.htm", "2026-11-14", "closed"),
@@ -49,10 +48,31 @@ func NewSyntheticPublicInformation() SyntheticPublicInformation {
 			}},
 		}},
 	}
-	items := []repository.PublicInformation{
-		{ID: "10000000-0000-4000-8000-000000000001", InstitutionName: institutions[0].Name, InstitutionAliases: institutions[0].Aliases, CollegeNames: institutions[0].Colleges, CollegeAliases: []string{"计智学院", "计院"}, Title: "计算与智能学院夏令营通知（演示）", Body: "虚构演示信息：介绍计算与智能学院开放日和夏令营安排。", ExpectedPublicationOn: date("2026-11-12"), SourceTitle: "虚构演示来源（非真实发布）", SourcePublishedOn: date("2026-05-25"), RegistrationURL: institutions[0].AdmissionEntries[0].RegistrationURL, PublishedAt: time.Date(2026, 5, 25, 9, 0, 0, 0, time.UTC)},
-		{ID: "10000000-0000-4000-8000-000000000002", InstitutionName: institutions[1].Name, InstitutionAliases: institutions[1].Aliases, CollegeNames: institutions[1].Colleges, CollegeAliases: []string{"生环学院"}, Title: "生命与环境学院开放日（演示）", Body: "虚构演示信息：介绍生命与环境学院的招生开放日。", ExpectedPublicationOn: date("2026-11-12"), SourceTitle: "虚构演示来源（非真实发布）", SourcePublishedOn: date("2026-06-12"), RegistrationURL: institutions[1].AdmissionEntries[0].RegistrationURL, PublishedAt: time.Date(2026, 6, 12, 9, 0, 0, 0, time.UTC)},
-		{ID: "10000000-0000-4000-8000-000000000003", InstitutionName: institutions[2].Name, InstitutionAliases: institutions[2].Aliases, CollegeNames: institutions[2].Colleges, CollegeAliases: []string{"电工系"}, Title: "电子工程系预推免说明（演示）", Body: "虚构演示信息：介绍电子工程系预推免说明活动。", ExpectedPublicationOn: date("2026-11-20"), SourceTitle: "虚构演示来源（非真实发布）", SourcePublishedOn: date("2026-05-17"), RegistrationURL: institutions[2].AdmissionEntries[0].RegistrationURL, PublishedAt: time.Date(2026, 5, 17, 9, 0, 0, 0, time.UTC)},
+
+	// Items 与三级目录同源：只派生通过 https 与核验日期校验的条目，供直接检索与日历视图使用。
+	items := make([]repository.PublicInformation, 0)
+	for _, inst := range institutions {
+		for _, college := range inst.CollegeDirectory {
+			for _, e := range college.Entries {
+				if e.VerifiedAt == nil || *e.VerifiedAt == "" || !strings.HasPrefix(e.SourceURL, "https://") {
+					continue
+				}
+				published, _ := time.ParseInLocation("2006-01-02", *e.VerifiedAt, time.UTC)
+				items = append(items, repository.PublicInformation{
+					ID:                    e.ID,
+					InstitutionName:       inst.Name,
+					InstitutionAliases:    inst.Aliases,
+					CollegeNames:          []string{college.Name},
+					Title:                 e.Title,
+					Body:                  "来源栏目：" + e.SourceTitle,
+					ExpectedPublicationOn: e.VerifiedAt,
+					SourceTitle:           e.SourceTitle,
+					SourcePublishedOn:     e.VerifiedAt,
+					RegistrationURL:       e.SourceURL,
+					PublishedAt:          published,
+				})
+			}
+		}
 	}
 	return SyntheticPublicInformation{Items: items, Institutions: institutions}
 }

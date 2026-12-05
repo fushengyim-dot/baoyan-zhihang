@@ -31,20 +31,20 @@ func TestPublicInformationRoutesAndDefaultDeny(t *testing.T) {
 	info := service.PublicInformation{Repository: fixture}
 	directory := service.PublicInstitutionDirectory{Repository: fixture}
 	h := NewWithPublicData(service.Service{Version: "test-v1", MySQL: up, Qdrant: up, Now: func() time.Time { return time.Now() }}, info, directory, slog.New(slog.NewJSONHandler(&bytes.Buffer{}, nil)))
-	for _, path := range []string{"/api/v1/public-information", "/api/v1/public-information?college=计智学院", "/api/v1/public-information/" + item.ID} {
+	for _, path := range []string{"/api/v1/public-information", "/api/v1/public-information?college=计算机学院", "/api/v1/public-information/" + item.ID} {
 		w := request(h, "GET", path)
-		if w.Code != 200 || !strings.Contains(w.Body.String(), "虚构演示来源") {
+		if w.Code != 200 || !strings.Contains(w.Body.String(), item.Title) {
 			t.Errorf("public read %s: %d %s", path, w.Code, w.Body.String())
 		}
 	}
-	if w := request(h, "GET", "/api/v1/public-information?institution=示例大学&college=电工系"); w.Code != 200 || strings.Contains(w.Body.String(), item.Title) {
+	if w := request(h, "GET", "/api/v1/public-information?institution=不存在院校&college=电工系"); w.Code != 200 || strings.Contains(w.Body.String(), item.Title) {
 		t.Errorf("institution/college association: %d %s", w.Code, w.Body.String())
 	}
-	if w := request(h, "GET", "/api/v1/public-information?expected_publish_from=2026-11-12&expected_publish_to=2026-11-12"); w.Code != 200 || !strings.Contains(w.Body.String(), item.Title) {
+	if w := request(h, "GET", "/api/v1/public-information?expected_publish_from=2026-11-14&expected_publish_to=2026-11-14"); w.Code != 200 || !strings.Contains(w.Body.String(), item.Title) {
 		t.Errorf("expected publication date: %d %s", w.Code, w.Body.String())
 	}
 	calendar := request(h, "GET", "/api/v1/public-information/calendar?month=2026-11")
-	if calendar.Code != 200 || !strings.Contains(calendar.Body.String(), "2026-11-12") || !strings.Contains(calendar.Body.String(), "example.invalid") || !strings.Contains(calendar.Body.String(), "东岭示范大学") {
+	if calendar.Code != 200 || !strings.Contains(calendar.Body.String(), "2026-11-14") || !strings.Contains(calendar.Body.String(), "cs.pku.edu.cn") || !strings.Contains(calendar.Body.String(), "北京大学") {
 		t.Errorf("calendar: %d %s", calendar.Code, calendar.Body.String())
 	}
 	for _, path := range []string{"/api/v1/public-information/calendar?month=2026-13", "/api/v1/public-information/calendar?month=2026-11&extra=x", "/api/v1/public-information/calendar?month=2026-11&month=2026-12"} {
@@ -81,11 +81,11 @@ func TestPublicInstitutionDirectoryRoutes(t *testing.T) {
 	fixture := adapter.NewSyntheticPublicInformation()
 	h := NewWithPublicData(service.Service{Version: "test-v1", MySQL: up, Qdrant: up, Now: time.Now}, service.PublicInformation{Repository: fixture}, service.PublicInstitutionDirectory{Repository: fixture}, slog.New(slog.NewJSONHandler(&bytes.Buffer{}, nil)))
 	list := request(h, "GET", "/api/v1/public-institutions")
-	if list.Code != 200 || !strings.Contains(list.Body.String(), "示例大学") {
+	if list.Code != 200 || !strings.Contains(list.Body.String(), "北京大学") {
 		t.Fatalf("directory list: %d %s", list.Code, list.Body.String())
 	}
 	detail := request(h, "GET", "/api/v1/public-institutions/"+fixture.Institutions[0].ID)
-	if detail.Code != 200 || !strings.Contains(detail.Body.String(), "example.invalid") || !strings.Contains(detail.Body.String(), "计算与智能学院") {
+	if detail.Code != 200 || !strings.Contains(detail.Body.String(), "北京大学") || !strings.Contains(detail.Body.String(), "计算机学院") {
 		t.Fatalf("directory detail: %d %s", detail.Code, detail.Body.String())
 	}
 	if w := request(h, "GET", "/api/v1/public-institutions/20000000-0000-4000-8000-000000000099"); w.Code != 404 {

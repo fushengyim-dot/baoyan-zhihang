@@ -15,7 +15,7 @@ import (
 // 期望：院校 → 本年度开放学院 → 学院招生信息，且每条招生信息带来源与核验日期。
 func TestInstitutionCollegeDrilldown(t *testing.T) {
 	fixture := adapter.NewSyntheticPublicInformation()
-	institution := fixture.Institutions[3] // 北京大学（真实院校种子）
+	institution := fixture.Institutions[0] // 北京大学（真实院校种子）
 	h := NewWithPublicData(
 		service.Service{Version: "test-v1", MySQL: probe(func(c context.Context) error { return nil }), Qdrant: probe(func(c context.Context) error { return nil }), Now: time.Now},
 		service.PublicInformation{Repository: fixture},

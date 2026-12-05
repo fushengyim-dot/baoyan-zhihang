@@ -23,7 +23,7 @@ test('shared pages reuse the same panel and render every state',()=>{
 test('text interpolation escapes data',()=>assert.ok(renderToStaticMarkup(React.createElement(StatusView,{state:'ready',health:{...data,version:'<script>bad</script>'}})).includes('&lt;script&gt;')));
 test('information route renders the institution-library default and preserves direct search',()=>{
  const html=renderToStaticMarkup(React.createElement(InformationPage));
- for(const value of ['信息检索','背景定位','推免志愿模拟','院校库','直接检索','日历','查找院校','虚构演示数据'])assert.ok(html.includes(value),value);
+ for(const value of ['信息检索','背景定位','推免志愿模拟','院校库','直接检索','日历','查找院校','经核验的公开官方栏目'])assert.ok(html.includes(value),value);
  assert.ok(!html.includes('个人中心'));
  assert.ok(!html.includes('来源发布日期起'));
  assert.ok(!html.includes('专业'));
