@@ -431,8 +431,18 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Validate this OpenSpec change
-        run: npx --yes @fission-ai/openspec@1.15.0 validate 2026-11-18-release-rollback-verification --type change --strict --no-interactive
+      - name: Validate active OpenSpec changes
+        run: |
+          set -euo pipefail
+          found=0
+          for dir in openspec/changes/*/; do
+            name=$(basename "$dir")
+            [ "$name" = "archive" ] && continue
+            [ -f "$dir/proposal.md" ] || continue
+            found=1
+            npx --yes @fission-ai/openspec@1.15.0 validate "$name" --type change --strict --no-interactive
+          done
+          [ "$found" = "1" ] || echo "no active OpenSpec change to validate"
       - name: Verify previous-current-previous startup and recovery
         env:
           RELEASE_CURRENT_REF: ${{ github.sha }}
