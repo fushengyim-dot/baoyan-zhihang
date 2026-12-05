@@ -63,6 +63,32 @@ func (f *fakeN3) SaveVolunteerPlan(_ context.Context, owner, key, hash, id strin
 	return id, entry.version, nil
 }
 
+func (f *fakeN3) UpdateVolunteerSystem(_ context.Context, owner, key, hash, id string, apply func([]byte) ([]byte, error)) (string, int, error) {
+	if f.planKeys == nil {
+		f.planKeys = map[string]map[string]fakePlanReplay{}
+	}
+	if f.planKeys[owner] == nil {
+		f.planKeys[owner] = map[string]fakePlanReplay{}
+	}
+	if prior, ok := f.planKeys[owner][key]; ok {
+		if prior.hash != hash {
+			return "", 0, repository.ErrIdempotencyConflict
+		}
+		return prior.id, prior.version, nil
+	}
+	body, err := apply(f.plans[owner])
+	if err != nil {
+		return "", 0, err
+	}
+	if f.plans == nil {
+		f.plans = map[string][]byte{}
+	}
+	f.plans[owner] = append([]byte(nil), body...)
+	entry := fakePlanReplay{id: id, hash: hash, version: 1}
+	f.planKeys[owner][key] = entry
+	return id, entry.version, nil
+}
+
 func (f *fakeN3) OwnVolunteerPlan(_ context.Context, owner string) ([]byte, error) {
 	if body, ok := f.plans[owner]; ok {
 		return append([]byte(nil), body...), nil

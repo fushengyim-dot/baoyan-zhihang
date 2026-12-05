@@ -16,6 +16,8 @@ import {TeacherVolunteerPlans} from './TeacherVolunteerPlans.mjs';
 import {TeacherCatalog} from './TeacherCatalog.mjs';
 import './teacher-documents.css';
 import './volunteer-simulation.css';
+import './volunteer-system.css';
+import './demo-account-hints.css';
 import './teacher-catalog.css';
 import './knowledge.css';
 import './chat.css';

@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"errors"
 	"strings"
+	"time"
 
 	"group-platform/internal/repository"
 )
@@ -15,6 +16,7 @@ import (
 type N3 struct {
 	Store   repository.N3Store
 	Catalog repository.PositioningCatalogSearch
+	Now     func() time.Time
 }
 
 var ErrN3NotFound = repository.ErrNotFound

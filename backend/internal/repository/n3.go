@@ -39,6 +39,13 @@ type StudentVolunteerPlanStore interface {
 	TeacherVolunteerPlans(context.Context, int) ([][]byte, error)
 }
 
+// StudentVolunteerSystemStore serializes read-modify-write actions on the
+// versioned plan document. The callback runs while the account row is locked.
+type StudentVolunteerSystemStore interface {
+	OwnVolunteerPlan(context.Context, string) ([]byte, error)
+	UpdateVolunteerSystem(context.Context, string, string, string, string, func([]byte) ([]byte, error)) (string, int, error)
+}
+
 // StudentInteractionStore exposes a bounded teacher-only view of business-action metadata.
 type StudentInteractionStore interface {
 	TeacherInteractions(context.Context, string, int) ([][]byte, error)

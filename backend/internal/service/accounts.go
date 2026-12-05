@@ -54,6 +54,13 @@ func (s AccountSessionStore) TeacherVolunteerPlans(ctx context.Context, limit in
 	}
 	return store.TeacherVolunteerPlans(ctx, limit)
 }
+func (s AccountSessionStore) UpdateVolunteerSystem(ctx context.Context, owner, key, requestHash, id string, apply func([]byte) ([]byte, error)) (string, int, error) {
+	store, ok := s.N3Store.(repository.StudentVolunteerSystemStore)
+	if !ok {
+		return "", 0, errors.New("volunteer simulation store unavailable")
+	}
+	return store.UpdateVolunteerSystem(ctx, owner, key, requestHash, id, apply)
+}
 func (s AccountSessionStore) TeacherInteractions(ctx context.Context, studentID string, limit int) ([][]byte, error) {
 	store, ok := s.N3Store.(repository.StudentInteractionStore)
 	if !ok {

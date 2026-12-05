@@ -21,7 +21,7 @@ func WithN3(next http.Handler, enabled bool, n service.N3, loggers ...*slog.Logg
 		return next
 	}
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if !strings.HasPrefix(r.URL.Path, "/api/v1/") || !strings.Contains(r.URL.Path, "synthetic") && !strings.Contains(r.URL.Path, "student-profiles") && !strings.Contains(r.URL.Path, "location-reports") && !strings.Contains(r.URL.Path, "student-volunteer-plans") && !strings.Contains(r.URL.Path, "student-interactions") && r.URL.Path != "/api/v1/account-auth-mode" {
+		if !strings.HasPrefix(r.URL.Path, "/api/v1/") || !strings.Contains(r.URL.Path, "synthetic") && !strings.Contains(r.URL.Path, "student-profiles") && !strings.Contains(r.URL.Path, "location-reports") && !strings.Contains(r.URL.Path, "student-volunteer-plans") && !strings.Contains(r.URL.Path, "student-volunteer-system") && !strings.Contains(r.URL.Path, "student-interactions") && r.URL.Path != "/api/v1/account-auth-mode" {
 			next.ServeHTTP(w, r)
 			return
 		}
@@ -95,6 +95,8 @@ func WithN3(next http.Handler, enabled bool, n service.N3, loggers ...*slog.Logg
 			allowed = []string{http.MethodPost}
 		case r.URL.Path == "/api/v1/student-volunteer-plans/me":
 			allowed = []string{http.MethodGet, http.MethodPut}
+		case r.URL.Path == "/api/v1/student-volunteer-system/me":
+			allowed = []string{http.MethodGet, http.MethodPost}
 		case r.URL.Path == "/api/v1/location-reports/me":
 			allowed = []string{http.MethodGet}
 		case r.URL.Path == "/api/v1/student-interactions/information-search":
@@ -187,6 +189,45 @@ func WithN3(next http.Handler, enabled bool, n service.N3, loggers ...*slog.Logg
 				n3JSON(w, 503, "DEPENDENCY_UNAVAILABLE", nil)
 			} else {
 				n3JSON(w, 201, "CREATED", map[string]any{"id": id, "version": v})
+			}
+		case r.URL.Path == "/api/v1/student-volunteer-system/me" && (r.Method == http.MethodGet || r.Method == http.MethodPost):
+			if role != "student" {
+				n3JSON(w, 403, "FORBIDDEN", nil)
+				return
+			}
+			if r.Method == http.MethodGet {
+				doc, err := n.OwnVolunteerSimulation(r.Context(), owner)
+				if err != nil {
+					n3JSON(w, 503, "DEPENDENCY_UNAVAILABLE", nil)
+				} else {
+					n3JSON(w, 200, "OK", doc)
+				}
+				return
+			}
+			key := r.Header.Get("Idempotency-Key")
+			if !n3IdempotencyKey.MatchString(key) {
+				n3JSON(w, 400, "INVALID_ARGUMENT", nil)
+				return
+			}
+			var action service.VolunteerSimulationAction
+			if !n3DecodeLimit(w, r, &action, 64*1024) {
+				n3JSON(w, 400, "INVALID_ARGUMENT", nil)
+				return
+			}
+			doc, err := n.ApplyVolunteerSimulationAction(r.Context(), owner, key, action)
+			var conflict service.VolunteerSimulationConflictError
+			if errors.As(err, &conflict) {
+				n3JSON(w, 409, "CONFLICT", map[string]string{"reason": conflict.Code, "message": conflict.Message, "unlock_at": conflict.UnlockAt})
+			} else if errors.Is(err, service.ErrIdempotencyConflict) {
+				n3JSON(w, 409, "CONFLICT", map[string]string{"reason": "idempotency_conflict"})
+			} else if errors.Is(err, service.ErrN3NotFound) {
+				n3JSON(w, 404, "NOT_FOUND", nil)
+			} else if err != nil && (strings.Contains(err.Error(), "invalid") || strings.Contains(err.Error(), "unknown") || strings.Contains(err.Error(), "bounds")) {
+				n3JSON(w, 400, "INVALID_ARGUMENT", nil)
+			} else if err != nil {
+				n3JSON(w, 503, "DEPENDENCY_UNAVAILABLE", nil)
+			} else {
+				n3JSON(w, 200, "OK", doc)
 			}
 		case r.URL.Path == "/api/v1/student-volunteer-plans/me" && (r.Method == http.MethodGet || r.Method == http.MethodPut):
 			if role != "student" {
