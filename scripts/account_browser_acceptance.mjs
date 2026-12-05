@@ -153,6 +153,12 @@ async function typeByLabel(label, value) {
   await command("Input.insertText", { text: value });
 }
 
+async function saveActiveSegment() {
+  const clicked = await evaluate(`(() => { const btn=Array.from(document.querySelectorAll('fieldset.segment-active button')).find(x=>x.innerText.trim()==='保存本段'); if(!btn) return false; btn.click(); return true; })()`);
+  assert.equal(clicked, true, "active segment save button should be clickable");
+  await sleep(150);
+}
+
 async function pressKey(key, code, windowsVirtualKeyCode, modifiers = 0) {
   const nativeVirtualKeyCode = windowsVirtualKeyCode;
   const text = key === "Enter" ? "\r" : undefined;
@@ -240,10 +246,13 @@ try {
   assert.ok(hasResponse(200, "sessions"), "valid credentials did not sign in");
 
   // 新注册账号的档案表单是空的；真实用户必须先填必填项，脚本按同样路径填写。
+  // 六段向导一次只显示一段：按真实用户路径填完本段、点「保存本段」再进下一段。
   await typeByLabel("本科院校", "示例验收院校");
-  await typeByLabel("年级", "3");
   await typeByLabel("专业", "计算机");
+  await saveActiveSegment();
+  await typeByLabel("年级", "3");
   await typeByLabel("成绩 / 排名概况", "验收成绩区间B");
+  await saveActiveSegment();
   await pressEnterOnButton("提交档案并生成定位报告");
   const resultDeadline = Date.now() + 20000;
   while (Date.now() < resultDeadline && !(await evaluate("Boolean(document.querySelector('pre')?.innerText.trim())"))) await sleep(200);
