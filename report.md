@@ -122,6 +122,7 @@
 | 单一入口 | 8080 只做兼容跳转：`/`、`/teacher-documents`、`/api/v1/health` 一律 `301` 到 `https://118.178.176.32.sslip.io…`，跟随跳转后落 200；输出从 200 变 301 后仍服务 | `curl -w '%{http_code} %{redirect_url}'`、`curl -L` |
 | 进程与端口 | nginx 1.18.0 听 80/443/8080（8080 仅 301）；`api` 只听 `127.0.0.1:18090`；mysql `127.0.0.1:3306`；qdrant `0.0.0.0:6333` | `ss -lntp` |
 | 安全响应头 | `Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; frame-ancestors 'none'`、`X-Content-Type-Options: nosniff`、`Referrer-Policy: no-referrer` | `curl -sI` |
+| 会话 Cookie | HTTPS 下 `Set-Cookie: n3_session=…; Path=/api/v1; Max-Age=1800; HttpOnly; Secure; SameSite=Strict`；直连 `127.0.0.1:18090` 的明文请求不带 `Secure`，本地开发不受影响 | 同一条登录请求走 443 与直连 18090 各打一次 `curl -D-` |
 | 健康检查 | `{"code":"OK","message":"服务正常","data":{"dependencies":{"mysql":"up","qdrant":"up"}}}` | 公网 GET `/health` |
 | 教师端 | HTTPS 下六个页签全部可渲染，页内直接登录态通过（`demo02`），资料页上传/提取/发布链路可用 | 浏览器实测 + 截图 |
 | 学生对话 | HTTPS 下登录 200 → 建会话 → `POST /messages` 走 SSE，首帧 `meta` 即带 `citations`（命中 37 人案例汇编 `80c3890f…`），随后流式 `delta` | `curl -N` 抓流 |
@@ -140,10 +141,11 @@ follow=200 final=https://118.178.176.32.sslip.io/teacher-documents
 
 浏览器侧同样如此：打开 `http://118.178.176.32:8080/teacher-documents`，地址会自己落到 `https://118.178.176.32.sslip.io/teacher-documents`，页面标题是「资料管理 · 教师工作区」。
 
-三条仍然成立、必须写清的限制：
+四条仍然成立、必须写清的限制：
 
 - **域名不是买的**：课程只要求「须公网可访问」，第 10 课的验收写法是 `https://<部署域名>/`，未规定域名来源；这里用 `sslip.io` 的免费泛解析把 `118.178.176.32` 映射成一个可签发证书的主机名，满足"可访问 + 证书可信"，但属于演示用地址，随时可能被解析策略影响，正式交付应换成自有域名。证书 90 天自动续期，续期依赖 80 端口的 ACME 路径保持可达。
 - **8080 只留跳转、不再出明文页面**：旧链接（`http://118.178.176.32:8080/…`）仍可点，但服务端统一 301 到 HTTPS，页面上不再有明文副本。保留这个端口只为一件事——早前发出去的地址不变成死链；完整站点配置备份在服务器 `baoyan.8080-origin.bak`，要回滚是一条 `cp` 加 `reload` 的事。
+- **重启有一段空窗**：`systemctl restart baoyan-api` 后进程要连库、跑迁移，实测约 16 秒才监听 `127.0.0.1:18090`，这段时间 nginx 返回 502。演示前重启要留出这个时间，或者先用 `/health` 探到 200 再开讲——这条也解释清了一个常见误判：服务 `active` 不等于已经接得住流量。
 - **qdrant 有历史重启**：`NRestarts=9`，发生在试运行调参阶段，当前进程稳定、依赖探针持续 `up`；由于不是本机 Docker 环境，这一项按观察项留底，不给"零故障"的结论。
 
 ## 6 复盘（不计分，必写）
