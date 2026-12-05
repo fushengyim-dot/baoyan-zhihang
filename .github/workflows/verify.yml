@@ -446,7 +446,7 @@ jobs:
       - name: Verify previous-current-previous startup and recovery
         env:
           RELEASE_CURRENT_REF: ${{ github.sha }}
-        run: python3 scripts/verify_release.py --ref "$RELEASE_CURRENT_REF" --previous v0.0.2-foundation --port 18772
+        run: python3 scripts/verify_release.py --ref "$RELEASE_CURRENT_REF" --previous v0.0.2-security-precheck --port 18772
       - name: Preserve rollback verification receipt
         if: always()
         uses: actions/upload-artifact@v4
