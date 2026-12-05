@@ -38,6 +38,13 @@ export function goLogin(next) {
   return leave(loginURL(next));
 }
 
+// Leave for /login carrying a reason we want shown on the card, and the page
+// the person was on so they can come back after signing in again.
+export function goLoginReason(reason) {
+  const next = typeof window !== 'undefined' && window.location ? window.location.pathname + window.location.search : '/';
+  return leave('/login?reason=' + encodeURIComponent(reason) + '&next=' + encodeURIComponent(next));
+}
+
 export function goHome(role, next) {
   return leave(safeNext(next, role) || roleHome(role));
 }

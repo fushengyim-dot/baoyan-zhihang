@@ -92,6 +92,19 @@ test('已登录的账号直接进入自己的工作区', async () => {
   assert.deepEqual(landing, ['/teacher-dashboard']);
 });
 
+test('改完密码回到登录页时说明原因', async () => {
+  installWindow('?reason=password&next=%2Fpositioning');
+  globalThis.fetch = async () => response(null, 401);
+  let view;
+  await act(async () => {
+    view = TestRenderer.create(React.createElement(LoginPage));
+    await tick();
+  });
+  assert.match(text(view), /密码已修改，请重新登录/);
+  assert.match(text(view), /登录后回到 \/positioning/);
+  await act(async () => view.unmount());
+});
+
 test('密码错误与服务不可用分开提示', async () => {
   installWindow();
   let status = 401;
