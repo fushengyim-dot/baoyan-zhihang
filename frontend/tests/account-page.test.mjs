@@ -28,17 +28,13 @@ test('account login, cancellation of deletion, and logout clear private inputs',
  globalThis.fetch=async(path,opts)=>{
   calls.push({path,method:opts.method,body:opts.body});
   if(path==='/api/v1/account-auth-mode')return response({mode:'account'});
-  if(path==='/api/v1/accounts/me'&&opts.method==='GET')return response(null,401);
-  if(path==='/api/v1/sessions')return response({id:`student-${loginAs}`,username:loginAs,role:'student'});
+  if(path==='/api/v1/accounts/me'&&opts.method==='GET')return response({id:'student-alice',username:'alice',role:'student'});
   if(path==='/api/v1/sessions/current')return response(null);
   if(path==='/api/v1/student-profiles/me')return response({institution:'alice的本科院校',grade:3,major:'计算机',summary:'alice的档案',experiences:[],preferences:[]});
   if(path==='/api/v1/location-reports/me')return response({summary:'alice的定位结果'});
   throw new Error('unexpected request');
  };
  let view;await act(async()=>{view=TestRenderer.create(React.createElement(N3Demo));await tick()});
- assert.match(text(view),/账号登录/);
- await act(async()=>{input(view.root,'用户名').props.onChange({target:{value:'alice'}});input(view.root,'密码').props.onChange({target:{value:'example-password-123'}})});
- await act(async()=>{submit(view.root,'登录').props.onSubmit(event);await tick()});
  assert.match(text(view),/当前账号：alice/);
  await act(async()=>{button(view.root,'读取已保存档案和最近定位结果').props.onClick();await tick();await tick()});
  assert.equal(input(view.root,'本科院校').props.value,'alice的本科院校');
@@ -48,14 +44,8 @@ test('account login, cancellation of deletion, and logout clear private inputs',
  assert.equal(calls.filter(c=>c.path==='/api/v1/accounts/me'&&c.method==='DELETE').length,0);
  await act(async()=>{button(view.root,'退出登录').props.onClick();await tick()});
  assert.match(text(view),/已退出登录/);
- assert.equal(input(view.root,'密码').props.value,'');
  assert.doesNotMatch(text(view),/alice的本科院校|alice的定位结果/);
- loginAs='bob';
- await act(async()=>{input(view.root,'用户名').props.onChange({target:{value:'bob'}});input(view.root,'密码').props.onChange({target:{value:'example-password-456'}})});
- await act(async()=>{submit(view.root,'登录').props.onSubmit(event);await tick()});
- assert.match(text(view),/当前账号：bob/);
- assert.equal(input(view.root,'本科院校').props.value,'');
- assert.doesNotMatch(text(view),/alice的本科院校|alice的定位结果/);
+ assert.match(text(view),/正在前往统一登录页/);
  await act(async()=>view.unmount());
 });
 
@@ -71,29 +61,10 @@ test('a late restore response cannot repopulate private data after logout',async
  let view;await act(async()=>{view=TestRenderer.create(React.createElement(N3Demo));await tick()});
  await act(async()=>{button(view.root,'读取已保存档案和最近定位结果').props.onClick();await tick()});
  await act(async()=>{button(view.root,'退出登录').props.onClick();await tick()});
- assert.match(text(view),/账号登录/);
+ assert.match(text(view),/正在前往统一登录页/);
  await act(async()=>{resolveProfile(response({institution:'alice的私密档案',grade:3,major:'计算机',summary:'私密成绩',experiences:[],preferences:[]}));await tick();await tick()});
- assert.match(text(view),/账号登录/);
+ assert.match(text(view),/正在前往统一登录页/);
  assert.doesNotMatch(text(view),/alice的私密档案|私密成绩/);
- await act(async()=>view.unmount());
-});
-
-test('student registration action sends only the registration request',async()=>{
- const calls=[];
- globalThis.fetch=async(path,opts)=>{
-  calls.push({path,method:opts.method});
-  if(path==='/api/v1/account-auth-mode')return response({mode:'account'});
-  if(path==='/api/v1/accounts/me')return response(null,401);
-  if(path==='/api/v1/accounts'&&opts.method==='POST')return response({message:'注册请求已接收。'});
-  throw new Error('unexpected request');
- };
- let view;await act(async()=>{view=TestRenderer.create(React.createElement(N3Demo));await tick()});
- await act(async()=>{input(view.root,'用户名').props.onChange({target:{value:'student-new'}});input(view.root,'密码').props.onChange({target:{value:'synthetic-password-123'}})});
- const register=button(view.root,'注册学生账号');
- assert.equal(register.props.type,'button');
- await act(async()=>{register.props.onClick(event);await tick()});
- assert.deepEqual(calls.filter(call=>call.method==='POST').map(call=>call.path),['/api/v1/accounts']);
- assert.match(text(view),/注册请求已接收/);
  await act(async()=>view.unmount());
 });
 
@@ -236,8 +207,7 @@ test('password change revokes the visible session and clears both password input
  await act(async()=>{submit(view.root,'修改密码').props.onSubmit(event);await tick()});
  assert.deepEqual(JSON.parse(calls.find(c=>c.path==='/api/v1/accounts/me/password').body),{current_password:'old-password-12345',new_password:'new-password-67890'});
  assert.match(text(view),/密码已修改，请重新登录/);
- assert.match(text(view),/账号登录/);
- assert.equal(input(view.root,'密码').props.value,'');
+ assert.match(text(view),/正在前往统一登录页/);
  await act(async()=>view.unmount());
 });
 
@@ -272,7 +242,7 @@ test('teacher session uses teacher view and deletion sends the separate password
  await act(async()=>{input(view.root,'当前密码').props.onChange({target:{value:'different-password'}});input(view.root,'删除账号密码').props.onChange({target:{value:'delete-password-123'}})});
  await act(async()=>{submit(view.root,'删除账号').props.onSubmit(event);await tick()});
  assert.deepEqual(JSON.parse(calls.find(c=>c.method==='DELETE').body),{password:'delete-password-123'});
- assert.match(text(view),/账号已删除/);assert.match(text(view),/账号登录/);
+ assert.match(text(view),/账号已删除/);assert.match(text(view),/正在前往统一登录页/);
  await act(async()=>view.unmount());
 });
 
@@ -280,7 +250,7 @@ test('session lookup failure shows service unavailable instead of login',async()
  globalThis.fetch=async(path)=>path==='/api/v1/account-auth-mode'?response({mode:'account'}):response(null,503);
  let view;await act(async()=>{view=TestRenderer.create(React.createElement(N3Demo));await tick()});
  assert.match(text(view),/登录服务暂不可用/);
- assert.doesNotMatch(text(view),/账号登录/);
+ assert.doesNotMatch(text(view),/正在前往统一登录页/);
  await act(async()=>view.unmount());
 });
 
@@ -288,22 +258,9 @@ test('login is hidden until session restoration finishes',async()=>{
  let resolveSession;
  globalThis.fetch=async(path)=>path==='/api/v1/account-auth-mode'?response({mode:'account'}):new Promise(resolve=>{resolveSession=resolve});
  let view;await act(async()=>{view=TestRenderer.create(React.createElement(N3Demo));await tick()});
- assert.match(text(view),/正在检查登录方式/);assert.doesNotMatch(text(view),/账号登录/);
+ assert.match(text(view),/正在检查登录方式/);assert.doesNotMatch(text(view),/正在前往统一登录页/);
  await act(async()=>{resolveSession(response({id:'teacher-id',username:'teacher',role:'teacher'}));await tick()});
- assert.match(text(view),/当前账号：teacher/);assert.doesNotMatch(text(view),/账号登录/);
- await act(async()=>view.unmount());
-});
-
-test('login distinguishes service failure from invalid credentials',async()=>{
- let status=503;
- globalThis.fetch=async(path)=>path==='/api/v1/account-auth-mode'?response({mode:'account'}):path==='/api/v1/accounts/me'?response(null,401):response(null,status);
- let view;await act(async()=>{view=TestRenderer.create(React.createElement(N3Demo));await tick()});
- await act(async()=>{input(view.root,'用户名').props.onChange({target:{value:'alice'}});input(view.root,'密码').props.onChange({target:{value:'test-password-12345'}})});
- await act(async()=>{submit(view.root,'登录').props.onSubmit(event);await tick()});
- assert.match(text(view),/服务暂不可用/);assert.doesNotMatch(text(view),/检查账号或密码/);
- status=401;await act(async()=>{input(view.root,'密码').props.onChange({target:{value:'test-password-12345'}})});
- await act(async()=>{submit(view.root,'登录').props.onSubmit(event);await tick()});
- assert.match(text(view),/检查账号或密码/);assert.doesNotMatch(text(view),/服务暂不可用/);
+ assert.match(text(view),/当前账号：teacher/);assert.doesNotMatch(text(view),/正在前往统一登录页/);
  await act(async()=>view.unmount());
 });
 
@@ -321,10 +278,7 @@ test('late teacher response after logout does not reveal prior records',async()=
  await act(async()=>{button(view.root,'查看已提交合成档案').props.onClick();await tick()});
  await act(async()=>{button(view.root,'退出登录').props.onClick();await tick()});
  await act(async()=>{resolveRecords(response([{id:'record',student_id:'private-student',version:1}]));await tick()});
- assert.doesNotMatch(text(view),/private-student/);assert.match(text(view),/账号登录/);
- await act(async()=>{input(view.root,'用户名').props.onChange({target:{value:'teacher2'}});input(view.root,'密码').props.onChange({target:{value:'synthetic-password'}})});
- await act(async()=>{submit(view.root,'登录').props.onSubmit(event);await tick()});
- assert.match(text(view),/teacher2/);assert.doesNotMatch(text(view),/private-student/);
+ assert.doesNotMatch(text(view),/private-student/);assert.match(text(view),/正在前往统一登录页/);
  await act(async()=>view.unmount());
 });
 after(()=>{delete globalThis.window;delete globalThis.fetch;delete globalThis.IS_REACT_ACT_ENVIRONMENT});

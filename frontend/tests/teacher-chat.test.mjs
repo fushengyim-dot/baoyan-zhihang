@@ -26,12 +26,12 @@ function sseResponse(frames) {
   };
 }
 
-test('未登录时显示教师登录，且不建会话', async () => {
+test('未登录时提示前往统一登录页，且不建会话', async () => {
   const calls = [];
   globalThis.fetch = async (path) => { calls.push(path); return response(null, 401); };
   let view;
   await act(async () => { view = TestRenderer.create(React.createElement(TeacherChat)); await tick(); });
-  assert.match(text(view), /教师登录/);
+  assert.match(text(view), /正在前往登录/);
   assert.equal(calls.filter((path) => path === '/api/v1/chat/sessions').length, 0);
   await act(async () => view.unmount());
 });

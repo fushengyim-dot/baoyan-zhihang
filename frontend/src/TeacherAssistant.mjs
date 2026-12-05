@@ -1,4 +1,5 @@
 import {TeacherNav} from './TeacherNav.mjs';
+import {goHome, goLogin} from './auth.mjs';
 import React, {useEffect, useState} from 'react';
 
 const h = React.createElement;
@@ -41,7 +42,9 @@ export function TeacherAssistant() {
   useEffect(() => {
     request('/api/v1/teacher/assistant/prompt').then(({status, body}) => {
       if (status !== 200 || body?.code !== 'OK') {
-        setPromptState(status === 403 ? 'forbidden' : 'error');
+        if (status === 401) { goLogin(); return; }
+        if (status === 403) { goHome('student'); return; }
+        setPromptState('error');
         return;
       }
       if (body.data?.prompt) {

@@ -1,0 +1,136 @@
+.login-page {
+  width: 100%;
+  max-width: none;
+  min-height: 100vh;
+  margin: 0;
+  display: grid;
+  place-items: center;
+  padding: 32px 20px;
+  background: #f3f1ec;
+}
+
+.login-wait {
+  color: #6b7078;
+  font-size: 14px;
+}
+
+.login-card {
+  width: 100%;
+  max-width: 430px;
+  background: #fff;
+  border: 1px solid #e3ded4;
+  border-radius: 14px;
+  padding: 28px 28px 22px;
+  box-shadow: 0 12px 34px rgba(31, 58, 95, 0.07);
+}
+
+.login-kicker {
+  margin: 0 0 6px;
+  font-size: 12px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #8a8f96;
+}
+
+.login-card h1 {
+  margin: 0 0 8px;
+  font-size: 25px;
+  color: #17212b;
+}
+
+.login-sub {
+  margin: 0 0 16px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: #6b7078;
+}
+
+.login-card .demo-account-hints {
+  margin: 0 0 16px;
+}
+
+.login-card form {
+  display: grid;
+  gap: 12px;
+}
+
+.login-card label {
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+  color: #3c434b;
+}
+
+.login-card input {
+  height: 40px;
+  padding: 0 11px;
+  font-size: 14px;
+  color: #17212b;
+  background: #fff;
+  border: 1px solid #d8d3c9;
+  border-radius: 8px;
+}
+
+.login-card input:focus {
+  outline: 2px solid #9db6d6;
+  outline-offset: 1px;
+  border-color: #7d9cc4;
+}
+
+.login-card button[type='submit'] {
+  height: 42px;
+  margin-top: 4px;
+  font-size: 15px;
+  color: #fff;
+  background: #1f3a5f;
+  border: 0;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.login-card button[type='submit']:disabled {
+  background: #8d9bab;
+  cursor: progress;
+}
+
+.login-error,
+.login-notice {
+  margin: 14px 0 0;
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.login-error {
+  color: #b42318;
+}
+
+.login-notice {
+  color: #1c6b4a;
+}
+
+.login-switch {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin: 16px 0 0;
+  font-size: 13px;
+  color: #6b7078;
+}
+
+.login-switch button {
+  padding: 0;
+  font-size: 13px;
+  color: #1f3a5f;
+  background: none;
+  border: 0;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.login-note {
+  margin: 18px 0 0;
+  padding-top: 14px;
+  border-top: 1px solid #eeeae2;
+  font-size: 12px;
+  color: #8a8f96;
+}

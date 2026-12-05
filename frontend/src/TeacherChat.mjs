@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { TeacherNav } from './TeacherNav.mjs';
-import { TeacherLogin, TeacherAccount } from './TeacherLogin.mjs';
+import { LoginRequired, TeacherAccount } from './TeacherLogin.mjs';
+import {goHome} from './auth.mjs';
 import { createSSEParser } from './sse.mjs';
 
 const h = React.createElement;
@@ -36,7 +37,10 @@ export function TeacherChat() {
     setLoading(true);
     setAuthError('');
     const { status, body } = await request('/api/v1/accounts/me');
-    if (status === 200 && body?.code === 'OK') setAccount(body.data);
+    if (status === 200 && body?.code === 'OK') {
+      if (body.data.role !== 'teacher') { goHome(body.data.role); setLoading(false); return; }
+      setAccount(body.data);
+    }
     else {
       setAccount(null);
       if (status !== 401) setAuthError('登录服务暂时不可用，请稍后重试。');
@@ -145,7 +149,7 @@ export function TeacherChat() {
       h(TeacherNav, { active: '/teacher-chat' })),
     loading ? h('p', { role: 'status' }, '正在检查登录状态…')
       : authError ? h('section', null, h('p', { role: 'alert' }, authError), h('button', { onClick: () => void loadAccount() }, '重新检查登录'))
-        : !account ? h(TeacherLogin, { onSuccess: () => void loadAccount(), note: loginNote })
+        : !account ? h(LoginRequired, { note: loginNote })
           : account.role !== 'teacher' ? h('p', { role: 'alert' }, '该页面仅限教师使用。')
             : h(React.Fragment, null,
               h(TeacherAccount, { username: account.username, role: account.role, onSignedOut: () => { resetThread(); setSessions([]); void loadAccount(); } }),

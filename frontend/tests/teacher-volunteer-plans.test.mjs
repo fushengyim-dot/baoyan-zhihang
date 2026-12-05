@@ -66,7 +66,7 @@ test('student account cannot load teacher positioning details',async()=>{
  };
  let view;
  await act(async()=>{view=TestRenderer.create(React.createElement(TeacherVolunteerPlans));await tick()});
- assert.match(JSON.stringify(view.toJSON()),/当前账号无权查看学生方案、档案和操作记录/);
+ assert.match(JSON.stringify(view.toJSON()),/正在前往登录/);
  assert.deepEqual(requests,['/api/v1/account-auth-mode','/api/v1/accounts/me']);
  await act(async()=>view.unmount());
 });
@@ -91,7 +91,7 @@ test('workspace clears private data on visibility and ignores delayed prior-sess
   assert.match(JSON.stringify(view.toJSON()),/旧会话大学/);
   await act(async()=>{button(view.root,'查看档案与定位依据').props.onClick();await tick()});
   await act(async()=>{visibilityHandler();await tick()});
-  assert.match(JSON.stringify(view.toJSON()),/当前账号无权查看学生方案、档案和操作记录/);
+  assert.match(JSON.stringify(view.toJSON()),/正在前往登录/);
   assert.doesNotMatch(JSON.stringify(view.toJSON()),/旧会话大学/);
   resolveDetail();
   await act(async()=>{await tick()});

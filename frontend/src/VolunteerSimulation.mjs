@@ -1,6 +1,7 @@
 import {newIdempotencyKey} from './idempotency.mjs';
 import React,{useEffect,useRef,useState} from 'react';
 import {StudentNav} from './StudentNav.mjs';
+import {goLogin} from './auth.mjs';
 import {StudentPrivacyNotice} from './StudentPrivacyNotice.mjs';
 import {scenarioTime,messageScenarioKind} from './scenarioTime.mjs';
 import {activeStatuses,choiceStatusLabels as statusLabels,noticeStatusLabels as noticeStatus,choiceIsActive} from './simulationLabels.mjs';
@@ -70,7 +71,7 @@ export function VolunteerSimulation(){
    const mode=await api('/api/v1/account-auth-mode');if(version!==session.current)return;
    if(mode.mode==='account'){
     try{const account=await api('/api/v1/accounts/me');if(version!==session.current)return;setRole(account.role);if(account.role!=='student'){setAuthState(account.role==='teacher'?'wrong-role':'login');return;}}
-    catch(err){if(err.status===401){setAuthState('login');return;}throw err;}
+    catch(err){if(err.status===401){setAuthState('login');goLogin();return;}throw err;}
    }
    const saved=await api('/api/v1/student-volunteer-system/me');if(version!==session.current)return;applyDocument(saved);setAuthState('ready');
   }catch{if(version===session.current)setAuthState('error');}

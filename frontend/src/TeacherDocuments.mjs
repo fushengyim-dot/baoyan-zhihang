@@ -1,5 +1,6 @@
 import {TeacherNav} from './TeacherNav.mjs';
-import {TeacherLogin,TeacherAccount} from './TeacherLogin.mjs';
+import {LoginRequired,TeacherAccount} from './TeacherLogin.mjs';
+import {goHome} from './auth.mjs';
 import React,{useEffect,useRef,useState} from 'react';
 import {newIdempotencyKey} from './idempotency.mjs';
 const h=React.createElement;
@@ -18,7 +19,7 @@ export function TeacherDocuments(){
  const busyRef=useRef(false),session=useRef(0),idRef=useRef(''),uploadKey=useRef(null),fileInput=useRef(null);
  function clearWorkspace(){setReview(null);setResults(null);idRef.current='';setID('');setTitle('');setFile(null);setQuery('');uploadKey.current=null;setDirty(false);setNotice('')}
  function clearIdentity(e){session.current++;setError(message(e));setAccount(null);clearWorkspace()}
- async function loadAccount(version=session.current){setLoading(true);setAuthError('');try{const actor=await request('/api/v1/accounts/me');if(version===session.current)setAccount(actor)}catch(e){if(version===session.current){setAccount(null);if(e.status!==401)setAuthError(message(e))}}finally{if(version===session.current)setLoading(false)}}
+ async function loadAccount(version=session.current){setLoading(true);setAuthError('');try{const actor=await request('/api/v1/accounts/me');if(version===session.current){if(actor.role!=='teacher'){setAccount(null);goHome(actor.role);return;}setAccount(actor)}}catch(e){if(version===session.current){setAccount(null);if(e.status!==401)setAuthError(message(e))}}finally{if(version===session.current)setLoading(false)}}
  const revalidate=()=>{const version=++session.current;setAccount(null);setLoading(true);setAuthError('');setError('');setBusy(false);busyRef.current=false;clearWorkspace();void loadAccount(version)};
  useEffect(()=>{const onVisibility=()=>{if(globalThis.document?.visibilityState==='visible')revalidate()};const onPageShow=event=>{if(event.persisted)revalidate()};globalThis.document?.addEventListener('visibilitychange',onVisibility);globalThis.window?.addEventListener('pageshow',onPageShow);revalidate();return()=>{session.current++;globalThis.document?.removeEventListener('visibilitychange',onVisibility);globalThis.window?.removeEventListener('pageshow',onPageShow)}},[]);
  async function act(fn){if(busyRef.current)return;const version=session.current;busyRef.current=true;setBusy(true);setError('');setNotice('');try{await fn(version)}catch(e){if(version===session.current){setError(message(e));if(e.status===401||e.status===403)clearIdentity(e)}}finally{if(version===session.current){busyRef.current=false;setBusy(false)}}}
@@ -30,7 +31,7 @@ export function TeacherDocuments(){
  function pickFile(event){setFile(event.target.files?.[0]??null);uploadKey.current=null;setNotice('');setError('')}
  return h('main',{className:'teacher-documents'},
   h('header',{className:'portal-header'},h('div',null,h('p',{className:'portal-kicker'},'教师工作区'),h('h1',null,'资料入库'),h('p',null,'上传原始文件，系统自动提取文字，人工核对后发布。发布的内容会切成知识块：AI 对话会引用它，学生也能在“可追溯资料检索”里查到。')),h(TeacherNav,{active:'/teacher-documents'})),
-  loading?h('p',{role:'status'},'正在检查登录状态…'):authError?h('section',null,h('p',{role:'alert'},authError),h('button',{onClick:revalidate},'重新检查登录')):!account?h(TeacherLogin,{onSuccess:revalidate,note:'资料上传与审核仅限教师账号；登录后本页自动加载。'}):h(React.Fragment,null,
+  loading?h('p',{role:'status'},'正在检查登录状态…'):authError?h('section',null,h('p',{role:'alert'},authError),h('button',{onClick:revalidate},'重新检查登录')):!account?h(LoginRequired,{note:'资料上传与审核仅限教师账号；登录后本页自动加载。'}):h(React.Fragment,null,
    h(TeacherAccount,{username:account.username,role:account.role,onSignedOut:revalidate}),
    account.role==='teacher'?h('section',{'aria-label':'教师资料'},
     h('h2',null,'上传资料'),
