@@ -91,3 +91,19 @@ func TestTeacherDocumentsListReturnsSummaries(t *testing.T) {
 		t.Fatalf("应按登录教师过滤，实际 actor=%q", stub.actor)
 	}
 }
+
+// 同一个路径上的 POST 是资料上传。清单接口只接管 GET，
+// 否则教师上传会被这里 405 掉，前端只能看到“服务暂不可用”。
+func TestTeacherDocumentsListDoesNotSwallowUpload(t *testing.T) {
+	stub := &reviewListStub{}
+	r := httptest.NewRequest(http.MethodPost, "/api/v1/teacher-information/documents", strings.NewReader(""))
+	r.AddCookie(&http.Cookie{Name: "n3_session", Value: "teacher-token"})
+	w := httptest.NewRecorder()
+	documentsHandler(stub).ServeHTTP(w, r)
+	if w.Code == http.StatusMethodNotAllowed {
+		t.Fatalf("POST 上传被清单接口拦截成 405")
+	}
+	if stub.called != 0 {
+		t.Fatalf("上传请求不应走清单查询，实际调用 %d 次", stub.called)
+	}
+}

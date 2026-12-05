@@ -88,12 +88,8 @@ func WithTeacherReviews(next http.Handler, accounts service.Accounts, reviews se
 	}), accounts)
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		// 教师“知识库”页的数据源：我提交了哪些资料、各自在什么状态、已入库几个块。
-		if r.URL.Path == "/api/v1/teacher-information/documents" {
-			if r.Method != "GET" {
-				w.Header().Set("Allow", "GET")
-				n3JSON(w, 405, "METHOD_NOT_ALLOWED", nil)
-				return
-			}
+		// 只接管 GET：同一个路径上的 POST 是资料上传，必须留给下游 handler。
+		if r.URL.Path == "/api/v1/teacher-information/documents" && r.Method == http.MethodGet {
 			if r.URL.RawQuery != "" {
 				n3JSON(w, 400, "INVALID_ARGUMENT", nil)
 				return
