@@ -18,10 +18,13 @@ func validateTeacherUpload(in TeacherUploadInput) (string, error) {
 		}
 	}
 	format := strings.TrimPrefix(strings.ToLower(filepath.Ext(in.FileName)), ".")
-	if format != "png" && format != "pdf" && format != "docx" {
+	if !teacherUploadFormat(format) {
 		return "", ErrUploadInvalid
 	}
 	var err error
+	if format == "xlsx" && !bytes.HasPrefix(in.Data, []byte("PK\x03\x04")) {
+		return "", ErrUploadInvalid
+	}
 	if format == "png" {
 		cfg, e := png.DecodeConfig(bytes.NewReader(in.Data))
 		if e != nil || cfg.Width < 1 || cfg.Height < 1 || cfg.Width > 10000 || cfg.Height > 10000 || int64(cfg.Width)*int64(cfg.Height) > 25000000 {
@@ -32,4 +35,12 @@ func validateTeacherUpload(in TeacherUploadInput) (string, error) {
 		}
 	}
 	return format, nil
+}
+
+func teacherUploadFormat(format string) bool {
+	switch format {
+	case "png", "pdf", "docx", "xlsx", "md", "txt", "csv":
+		return true
+	}
+	return false
 }

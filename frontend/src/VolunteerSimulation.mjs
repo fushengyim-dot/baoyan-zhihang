@@ -1,3 +1,4 @@
+import {newIdempotencyKey} from './idempotency.mjs';
 import React,{useEffect,useRef,useState} from 'react';
 import {StudentNav} from './StudentNav.mjs';
 import {StudentPrivacyNotice} from './StudentPrivacyNotice.mjs';
@@ -89,7 +90,7 @@ export function VolunteerSimulation(){
   busyRef.current=true;setBusy(true);setError('');setNotice('');
   try{
    const signature=JSON.stringify(action);
-   const idempotencyKey=actionKeys.current.get(signature)||crypto.randomUUID();
+   const idempotencyKey=actionKeys.current.get(signature)||newIdempotencyKey();
    actionKeys.current.set(signature,idempotencyKey);
    const updated=await api('/api/v1/student-volunteer-system/me','POST',action,{'Idempotency-Key':idempotencyKey});
    actionKeys.current.delete(signature);

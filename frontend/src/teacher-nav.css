@@ -1,0 +1,21 @@
+/* Teacher workspace navigation: a single tab bar under the page title. */
+.teacher-tabs{display:flex;align-items:center;gap:2px;flex-wrap:wrap;width:100%;flex-basis:100%;margin:14px 0 2px;border-bottom:1px solid #cfdadd}
+.teacher-tabs a{padding:10px 15px;color:#41525a;text-decoration:none;font-size:14px;line-height:1.2;border-bottom:2px solid transparent}
+.teacher-tabs a:hover{color:#125c7b;background:#f1f7f9}
+.teacher-tabs a.active,.teacher-tabs a[aria-current='page']{color:#0f5f78;border-bottom-color:#176486;font-weight:600;background:#fff}
+.teacher-tabs a:focus-visible{outline:2px solid #28728e;outline-offset:-2px}
+/* The tab bar always starts a new row inside a two-column page header. */
+.portal-header{flex-wrap:wrap}
+.portal-header>.teacher-tabs{order:3}
+
+.teacher-login{max-width:420px;margin:24px 0;padding:20px 22px;border:1px solid #cfdadd;background:#fff}
+.teacher-login h2{margin:0 0 6px;font-size:18px}
+.teacher-login label{display:block;margin:12px 0;font-size:14px;color:#40595f}
+.teacher-login input{display:block;width:100%;margin-top:5px;padding:8px 10px;border:1px solid #aab8be;border-radius:2px;font:inherit}
+.teacher-login button{margin-top:6px;padding:8px 22px;border:1px solid #205b74;border-radius:2px;background:#205b74;color:#fff;font:inherit;cursor:pointer}
+.teacher-login button:disabled{opacity:.6;cursor:default}
+
+@media(max-width:760px){
+ .teacher-tabs{flex-wrap:nowrap;overflow-x:auto;margin-top:10px}
+ .teacher-tabs a{white-space:nowrap;padding:10px 12px}
+}

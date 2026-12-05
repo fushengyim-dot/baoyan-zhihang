@@ -1,5 +1,6 @@
 import React,{useEffect,useRef,useState} from 'react';
 import {TeacherNav} from './TeacherNav.mjs';
+import {TeacherLogin} from './TeacherLogin.mjs';
 import {scenarioTime} from './scenarioTime.mjs';
 
 const h=React.createElement;
@@ -105,7 +106,7 @@ export function TeacherVolunteerPlans(){
 
  let body;
  if(state==='loading')body=h('p',{role:'status'},'正在读取学生方案、档案和操作记录…');
- else if(state==='login')body=h('section',{className:'plain-panel'},h('p',null,'请登录教师账号后查看学生方案。'),h('a',{href:'/positioning'},'前往账号登录'));
+ else if(state==='login')body=h(TeacherLogin,{onSuccess:refresh,note:'学生情况仅对教师账号开放。'});
  else if(state==='forbidden')body=h('p',{role:'alert'},'当前账号无权查看学生方案、档案和操作记录。');
  else if(state==='error')body=h('p',{role:'alert'},'学生方案、档案或操作记录读取失败，请稍后重试。');
  else body=h(React.Fragment,null,

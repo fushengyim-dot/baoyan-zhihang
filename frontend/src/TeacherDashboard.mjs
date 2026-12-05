@@ -1,5 +1,6 @@
 import React,{useEffect,useRef,useState} from 'react';
 import {TeacherNav} from './TeacherNav.mjs';
+import {TeacherLogin,TeacherAccount} from './TeacherLogin.mjs';
 import {scenarioTime,messageScenarioKind} from './scenarioTime.mjs';
 import {choiceStatusLabels,noticeStatusLabels,choiceIsActive,stageLabels} from './simulationLabels.mjs';
 
@@ -76,14 +77,15 @@ export function TeacherDashboard(){
  const [filter,setFilter]=useState('');
  const [detail,setDetail]=useState({id:'',data:null,error:''});
  const [detailLoading,setDetailLoading]=useState('');
+ const [who,setWho]=useState(null);
  const session=useRef(0);
 
  async function refresh(){
-  const version=++session.current;setState('loading');setDetail({id:'',data:null,error:''});
+  const version=++session.current;setState('loading');setDetail({id:'',data:null,error:''});setWho(null);
   try{
    const mode=await read('/api/v1/account-auth-mode');
    if(mode.mode==='account'){
-    try{const actor=await read('/api/v1/accounts/me');if(version!==session.current)return;if(actor.role!=='teacher'){setState(actor.role==='student'?'forbidden':'login');return;}}
+    try{const actor=await read('/api/v1/accounts/me');if(version!==session.current)return;setWho(actor);if(actor.role!=='teacher'){setState(actor.role==='student'?'forbidden':'login');return;}}
     catch(err){if(version!==session.current)return;if(err.status===401){setState('login');return;}throw err;}
    }
    const data=await read('/api/v1/teacher/volunteer-overview');
@@ -111,11 +113,11 @@ export function TeacherDashboard(){
  const keyword=filter.trim().toLowerCase();
  const visible=keyword?rows.filter(row=>[row.username,row.name,row.institution,row.major].filter(Boolean).some(value=>String(value).toLowerCase().includes(keyword))):rows;
 
- const header=h('header',{className:'portal-header'},h('div',null,h('p',{className:'portal-kicker'},'教师工作区'),h('h1',null,'推免演练数据后台'),h('p',null,'汇总学生演练进度，查看单个学生的资格、志愿、通知与消息。只读，不代学生操作。')),h(TeacherNav,{active:'/teacher-dashboard'}));
+ const header=h('header',{className:'portal-header'},h('div',null,h('p',{className:'portal-kicker'},'教师工作区'),h('h1',null,'推免演练数据后台'),h('p',null,'汇总学生演练进度，查看单个学生的资格、志愿、通知与消息。只读，不代学生操作。'),who&&h(TeacherAccount,{username:who.username,role:who.role,onSignedOut:refresh})),h(TeacherNav,{active:'/teacher-dashboard'}));
 
  let body;
  if(state==='loading')body=h('p',{role:'status'},'正在读取学生演练数据…');
- else if(state==='login')body=h('section',{className:'plain-panel'},h('p',null,'请先登录教师账号。'),h('a',{href:'/positioning'},'前往账号登录'));
+ else if(state==='login')body=h(TeacherLogin,{onSuccess:refresh,note:'数据后台仅对教师账号开放；登录后自动加载学生演练汇总。'});
  else if(state==='forbidden')body=h('p',{role:'alert'},'该数据后台仅对教师开放，学生账号无法查看其他学生的演练数据。');
  else if(state==='error')body=h('p',{role:'alert'},'学生演练数据读取失败，请稍后重试。');
  else if(state==='empty')body=h('p',{className:'empty-state'},'还没有学生开始推免演练。学生完成资格确认后，这里会出现汇总。');
