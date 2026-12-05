@@ -130,7 +130,7 @@ export function VolunteerSimulation(){
 
  if(authState==='loading')return h('main',{className:'portal'},h('p',{role:'status'},'正在读取推免演练系统…'));
  if(authState==='login')return h('main',{className:'portal'},h(StudentNav,{active:'simulation'}),h('section',{className:'simulation-panel'},h('h2',null,'登录后开始模拟'),h('p',null,'请先进入背景定位完成登录，再回来使用推免演练系统。'),h('a',{href:'/positioning'},'前往背景定位')));
- if(authState==='wrong-role')return h('main',{className:'portal'},h('section',{className:'simulation-panel'},h('p',null,'教师账号不能编辑学生志愿方案。'),h('a',{href:'/teacher-documents'},'前往教师资料管理')));
+ if(authState==='wrong-role')return h('main',{className:'portal'},h('section',{className:'simulation-panel'},h('p',null,'教师账号不能编辑学生志愿方案。'),h('a',{href:'/teacher-documents'},'前往资料入库')));
  if(authState==='error'||!document)return h('main',{className:'portal'},h('section',{className:'simulation-panel'},h('p',{role:'alert'},'暂时无法读取推免演练系统。'),h('button',{type:'button',onClick:()=>void refresh()},'重试')));
 
  const activeChoices=document.choices.filter(choiceIsActive);

@@ -132,7 +132,7 @@ export function TeacherKnowledge() {
                   })),
                   h('button', { type: 'submit', disabled: busy || !query.trim() }, busy ? '检索中…' : '检索已发布内容')),
                 results === null ? null
-                  : results.length === 0 ? h('p', null, '没有命中；换个词，或先在资料管理里发布资料。')
+                  : results.length === 0 ? h('p', null, '没有命中；换个词，或先在资料入库里发布资料。')
                     : h('ul', { className: 'knowledge-hits' }, ...results.map((hit) =>
                       h('li', { key: `${hit.id}-${hit.ordinal}` },
                         h('strong', null, `${hit.title} · 第 ${hit.ordinal + 1} 块`),
