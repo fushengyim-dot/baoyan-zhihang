@@ -8,7 +8,7 @@ def run(env=None):
     student = harness.login(env["student"], env["student_password"])
     status, body = harness.call_as("POST", "/api/v1/chat/sessions", {"title": "流式验收"}, student)
     session_id = (body.get("data") or {}).get("id")
-    status, text, headers = harness.call("POST", f"/api/v1/chat/sessions/{session_id}/messages", {"question": "面试一般怎么安排？"}, student, raw=True)
+    status, text, headers = harness.call_raw_as("POST", f"/api/v1/chat/sessions/{session_id}/messages", {"question": "面试一般怎么安排？"}, student)
     checks.append(("流式接口 200 且为 text/event-stream", status == 200 and "text/event-stream" in headers.get("Content-Type", "")))
     frames = harness.sse_frames(text)
     kinds = [frame.get("type") for frame in frames]

@@ -5,9 +5,10 @@ import harness
 def run(env=None):
     env = env or harness.env()
     checks = []
+    teacher = harness.login(env["teacher"], env["teacher_password"])
     student = harness.login(env["student"], env["student_password"])
     payload = "<script>alert(1)</script>"
-    status, body = harness.call_as("POST", "/api/v1/knowledge/search", {"query": payload, "mode": "keyword"}, student)
+    status, body = harness.call_as("POST", "/api/v1/knowledge/search", {"query": payload, "mode": "keyword"}, teacher)
     checks.append(("脚本串按普通问句处理", status in (200, 400), "status=%s" % status))
     checks.append(("响应是 JSON 而非 HTML", isinstance(body, dict), type(body).__name__))
     status, session = harness.call_as("POST", "/api/v1/chat/sessions", {"title": payload}, student)

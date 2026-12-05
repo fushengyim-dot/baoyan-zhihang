@@ -1,4 +1,4 @@
-.PHONY: check check-local check-security check-env
+.PHONY: check check-local check-security check-env check-api
 
 PYTHON ?= python3
 NPM ?= npm
@@ -14,6 +14,11 @@ check-local:
 
 check-env:
 	$(PYTHON) scripts/check_env_parity.py
+
+# 接口用例（apitest/，一课一脚本，一接口一文件）：需要已运行的实例与测试账号。
+# API_BASE / STUDENT_USERNAME / STUDENT_PASSWORD / TEACHER_USERNAME / TEACHER_PASSWORD 从环境注入。
+check-api:
+	$(PYTHON) apitest/run_all.py
 
 # Fail closed on repository secrets, removed security/architecture guards, or high/critical npm advisories.
 check-security:

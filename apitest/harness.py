@@ -65,6 +65,21 @@ def auth_headers(token):
     return {"Authorization": "Bearer " + token} if token and not token.startswith("cookie:") else {}
 
 
+def call_raw_as(method, path, body, token):
+    """像 call(raw=True) 一样拿到原始文本，但支持 Cookie 会话（无 Bearer 令牌的部署）。"""
+    if token and token.startswith("cookie:"):
+        cookie = token[len("cookie:"):]
+        request = urllib.request.Request((env()["base"]) + path, data=json.dumps(body).encode() if body is not None else None, method=method)
+        request.add_header("Cookie", cookie)
+        request.add_header("Content-Type", "application/json")
+        try:
+            with urllib.request.urlopen(request, timeout=60) as response:
+                return response.status, response.read().decode("utf-8"), dict(response.headers)
+        except urllib.error.HTTPError as error:
+            return error.code, error.read().decode("utf-8"), dict(error.headers)
+    return call(method, path, body, token, raw=True)
+
+
 def call_as(method, path, body, token):
     if token and token.startswith("cookie:"):
         cookie = token[len("cookie:"):]
