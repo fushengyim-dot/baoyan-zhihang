@@ -1,13 +1,13 @@
 # 项目报告 · 保研智航 · 个人（1 人成组）
 
 - 项目：保研智航——面向准备推免的本科生，提供院校与项目信息检索、背景定位、推免志愿模拟；学生端只给学生功能，教师工具只对教师开放，院校信息必须带来源
-- 成员与分工：个人独立完成（组内 13 人，本人一人成组）。后端与鉴权在 `backend/`，前端五页在 `frontend/src/`，规约在 `openspec/`，验证记录在 `reports/`
+- 成员与分工：个人独立完成（1 人成组，无组员；课程允许每组不超过 3 人，不足 3 人时由本人兼任「制定规约 / 开发系统 / 项目验收」三角色，见第 6 节）。后端与鉴权在 `backend/`，前端五页在 `frontend/src/`，规约在 `openspec/`，验证记录在 `reports/`
 - 仓库地址：<https://github.com/fushengyim-dot/baoyan-zhihang>（public，默认分支 `master`）
 - 在线演示地址（公网，已配 HTTPS）：<https://118.178.176.32.sslip.io/>（旧入口 `http://118.178.176.32:8080/` 现返回 301，跳到同一地址，不提供明文页面）
 - 演示视频下载地址：待录制，上传后回填（见第 5 节状态说明）
 - 使用的 Harness：豆包（网页版 Agent 模式）
 - 支撑记录目录：[`reports/`](https://github.com/fushengyim-dot/baoyan-zhihang/tree/master/reports)（评审、三查、门禁、压测记录）
-- 提交日期：2026-11-30
+- 提交日期：2026-12-06
 
 支撑记录两种形态并存：仓库内的 Markdown（可用 Git 历史查到对应提交）＋ 飞书云文档（答辩时直接投屏）。同一份内容两边都有，链接附在各节末尾。
 
@@ -60,14 +60,14 @@
 
 | # | 用什么手段查 | 查了什么 | 怎么判的 | 结果 |
 | --- | --- | --- | --- | --- |
-| 1 | 脚本 `go test ./internal/handler/` | 学生调 `GET /api/v1/knowledge/search` | 断言返回 403 `FORBIDDEN` | **红：实测 200**（该接口只校验“已登录”，没校验角色）→ 加角色判定后转绿，用例常驻。记录：[`red-02.md`](https://github.com/fushengyim-dot/baoyan-zhihang/blob/master/reports/red-02.md) |
+| 1 | 脚本 `go test ./internal/handler/` | 匿名与学生调 `POST /api/v1/knowledge/search` | 当时判据：学生必须 403 `FORBIDDEN` | **红：实测 200**（接口只校验“已登录”，不校验角色）→ 加角色判定后转绿。第 4 课要求「学生可追溯检索」后这条判据被规约反转：用例改为 `TestKnowledgeSearchAllowsStudentActor`（学生 200，且只能命中原班已发布片段），越权语义改由教师专属接口承接（第 4 节）。记录：[`red-02.md`](https://github.com/fushengyim-dot/baoyan-zhihang/blob/master/reports/red-02.md) |
 | 2 | 脚本 `npm test`（`frontend/tests/student-nav-role-boundary.test.mjs`） | 学生身份渲染的导航节点 | 断言恰为「信息检索/背景定位/推免志愿模拟」 | **红：渲染出「资料检索」「解题助手」** → 导航按角色渲染后转绿 |
 | 3 | AI 自审 + CI `verify` | 集成用例把 `{"marker":"owner-a-report"}` 写进 `report_json`，读取侧按 `summary` 解码 | 断言报告摘要等于 marker | 判定为**陈旧夹具**（marker 键必被丢弃，断言永不可能过）→ 夹具改 `{"summary":...}`，本机真 MySQL 复现后转绿 |
 | 4 | CI `verify`（容器内） | `scripts/check_all.sh` 在 alpine 镜像里跑 | 退出码 0 | **红：`bash: not found`**（镜像只有 sh）→ 全部改 `sh -c`，并把 compose、git、.env.example 纳入构建上下文后转绿 |
 | 5 | CI `verify`（镜像扫描） | Trivy 扫 Web 与 Qdrant 镜像（HIGH/CRITICAL） | 有可修版本即失败 | Web 13 项 → 升级 `libxml2/libxslt` 并换基础镜像后 **0 项**；Qdrant 2 项 `libssl3t64` 为 Debian `fix_deferred`（上游无补丁）→ 限定豁免，见第 5 节 |
 | 6 | 脚本 `go test ./internal/handler/ -run TestInstitutionCollegeDrilldown` | 院校库三级下钻：`GET /public-institutions/{id}/colleges` | 断言 200 且学院项含 `year`/`entries`，条目含 `source_url`/`verified_at`/`status` | **红：404 NOT_FOUND**（路径不存在，被当成院校编号）→ 加三级路由与服务层过滤后转绿；故意塞入"缺核验日期"与"非 https 来源"两条，断言它们不泄漏到学生端。记录：[`red-03.md`](https://github.com/fushengyim-dot/baoyan-zhihang/blob/master/reports/red-03.md) |
-| 8 | 脚本 `go test ./internal/service/ -run TestReportGivesThreeTiers`、`go test ./internal/handler/ -run TestVolunteerPlanEnforcesOfficialLimits`、`node --test tests/positioning-segments.test.mjs tests/volunteer-limits.test.mjs` | 六段目录与完成标记；三档区间且不含绝对话术；第 4 个志愿 409；锁定后 409 带 `lock_until` | 通过；转绿前第四个志愿返回 201、报告摘要缺三档（`reports/red-06.md`） |
 | 7 | 人工确认（用户看截图） | 学生端「项目与导师」页签是否该存在 | 对照第 0 步范围：学生端不该有导师目录 | 确认应删 → 删 `PublicInformation.mjs` 的 `catalog` 模式与对应旧断言（旧测试固化了错误行为） |
+| 8 | 脚本 `go test ./internal/service/ -run TestReportGivesThreeTiers`、`go test ./internal/handler/ -run TestVolunteerPlanEnforcesOfficialLimits`、`node --test tests/positioning-segments.test.mjs tests/volunteer-limits.test.mjs` | 六段目录与完成标记；三档区间且不含绝对话术；第 4 个志愿 409；锁定后 409 带 `lock_until` | 通过；转绿前第四个志愿返回 201、报告摘要缺三档（`reports/red-06.md`） |
 | 9 | 脚本 `scripts/test_check_flow.py`、`scripts/check_flow.py` | 流程四件套、tasks 勾选、reports 引用是否齐全 | 缺件 fixture 在 strict 退出 1、observe 退出 0；齐全 fixture 无问题；`archive/` 不扫描 | 通过（3 用例 OK）；首跑红灯为 `ModuleNotFoundError`，记录：[`red-07.md`](https://github.com/fushengyim-dot/baoyan-zhihang/blob/master/reports/red-07.md) |
 
 | 10 | 脚本 `go test ./internal/handler/ -run TestTeacherAuditEventsRoleBoundary` | 新增审计查询接口的三种身份：教师、学生、匿名 | 教师 200；学生 403 `FORBIDDEN`；匿名 401 `UNAUTHORIZED`，且三者都不返回记录 | **红：真实进程里学生拿到 400 而不是 403** — 生产把适配器包了一层 `AccountSessionStore`，审计方法没转发，参数校验先于鉴权失败 → 补 `RecordAudit`/`TeacherAuditEvents` 转发后转绿，用例常驻 |
@@ -83,15 +83,15 @@
 - **落库**：新增迁移 `017_audit_events`，表 `audit_events` 记 `request_id / actor / actor_role / action / target / result / status / skill / tokens / duration_ms / created_at`，在 `created_at`、`actor`、`result` 上建索引。`WithAudit` 保留原有 stdout 单行，再写库；写库失败只 `logger.Warn`，不改响应状态——审计不能变成业务可用性的单点。
 - **查询**：`GET /api/v1/teacher/audit-events`，支持 `actor` / `result` / `target` 筛选，`limit` 默认 100、上限 200；配 `/teacher-audit` 页面，空态与无权限态分开处理。
 - **权限边界**：教师 200；学生 403 并记一条 `denied`；匿名 401 同样落库。被拒绝的请求不是「没记录」，而是带着 401/403 状态码留痕。
-- **实测数字**：截至答辩前，表内 25 行，其中 `denied` 3 行（401 一条、403 两条）、`rejected` 3 行（非法参数），教师成功查询 13 行。原始输出见 [`reports/audit-evidence.md`](https://github.com/fushengyim-dot/baoyan-zhihang/blob/master/reports/audit-evidence.md)，含单测输出、四条身份 curl、落库 SQL 与最近 5 行明细；命令可原样复跑。
+- **实测数字**（2026-12-06 复跑）：`audit_events` 累计 3194 行——`success` 2685、`denied` 459、`rejected` 33、`failed` 17；按角色 `teacher` 2474、`student` 456、匿名 264。取证当时的 25 行明细（四条身份 curl、落库 SQL、最近 5 行）留在 [`reports/audit-evidence.md`](https://github.com/fushengyim-dot/baoyan-zhihang/blob/master/reports/audit-evidence.md)，那是时点切片；当前总量一条 SQL 即可复跑：`select result,count(*) from audit_events group by result;`
 
 这一格的价值不在「加了张表」，而在**它自己抓出了三个只有真跑才暴露的缺陷**（第 10–12 行）：包装层漏转发、中间件误杀查询串、路由模板吞掉可读路径。三条都不是新写代码写错的，是旧代码在新增入口后才显形。
 
 ## 4 高风险三查（25 分）
 
-- **接口入口（脚本）**：`backend/internal/handler/knowledge.go` 的教师检索入口。判据：`actor==""` → 401；有身份但角色不是 `teacher` → 403 `FORBIDDEN`。结果：`demo01` 学生账号真实进程调用返回 403，教师账号 200。记录：[`review-04.md`](https://github.com/fushengyim-dot/baoyan-zhihang/blob/master/reports/review-04.md)
-- **业务逻辑（AI 自审 + 规约场景）**：对照 `role-scoped-navigation` 的 6 个场景逐条核。判据：学生导航节点数必须为 3、教师端必须 5 个入口。结果：导航单测 56/56 全绿，浏览器截图复核一致。
-- **错误处理（脚本 + 真实进程）**：401 与 403 必须分开——未登录给 401，登录但角色不对给 403，且不返回任何教师数据。判据：状态码、错误码、页面文案三处一致。结果：学生直调返回 `403 FORBIDDEN`，页面显示“该功能仅对教师开放”。
+- **接口入口（脚本 + 真实进程）**：教师专属入口 `GET /api/v1/teacher/student-profiles`、`GET /api/v1/teacher/mcp/servers`。判据：`actor==""` → 401；有身份但角色不是 `teacher` → 403 `FORBIDDEN`。结果：`demo01` 学生账号真实进程调用两条均 403，`demo02` 200（2026-12-06 复跑）。知识检索 `POST /api/v1/knowledge/search` 自第 4 课起对教师与学生都返回 200，越权由**可见范围**控制而不是状态码：学生的 scope 只覆盖「平台已发布片段 + 本人片段」，未审核内容不进结果（`KnowledgeRetrieval.Scopes`）。当时「学生 403」的判据记录在 [`review-04.md`](https://github.com/fushengyim-dot/baoyan-zhihang/blob/master/reports/review-04.md)，保留为历史证据，不再代表当前行为
+- **业务逻辑（AI 自审 + 规约场景）**：对照 `role-scoped-navigation` 的 6 个场景逐条核。判据：学生导航节点必须为 3 项（信息检索 / 背景定位 / 推免志愿模拟）；教师工作区导航必须为 8 项（数据后台、学生情况、资料入库、知识库、AI 对话、审计记录、院校目录、助手配置）。结果：`npm test` 88/88 全绿（含导航角色边界用例），浏览器截图复核一致
+- **错误处理（脚本 + 真实进程）**：401 与 403 必须分开——未登录给 401，登录但角色不对给 403，且不返回任何教师数据。判据：状态码、错误码、页面文案三处一致。结果：学生直调教师接口返回 `403 FORBIDDEN`；页面文案为「该页面仅限教师使用。」（院校目录）、「此操作仅限教师。」（资料页），与状态码一一对应
 
 三条都能靠命令复跑（`make check` 或 `go test ./internal/handler/`），人工只在设计判据时出现。
 
@@ -101,14 +101,14 @@
 - **CI 门禁**：`gate` 与 `verify` 两个作业；`verify` 首次全绿是 [run 46283497301](https://github.com/fushengyim-dot/baoyan-zhihang/actions/runs/46283497301)（5 分 28 秒，含建镜像、起全套容器、真实浏览器跑完账号生命周期、从当前版本独立复现）
 - **分支保护**：`master` 必须走 PR、必须 `gate`+`verify` 双绿、管理员同样受限、禁强推。未开 PR 的直推被服务端拒绝，原文在 [`gate-ci.md`](https://github.com/fushengyim-dot/baoyan-zhihang/blob/master/reports/gate-ci.md)：
   `remote: - Changes must be made through a pull request.` / `! [remote rejected] HEAD -> master (protected branch hook declined)`
-- **走通的五个 PR**：[PR #1](https://github.com/fushengyim-dot/baoyan-zhihang/pull/1)（A 批改动，双绿后合并 `acf76ec`）、[PR #2](https://github.com/fushengyim-dot/baoyan-zhihang/pull/2)（归档与基线，`386fa08`）、[PR #3](https://github.com/fushengyim-dot/baoyan-zhihang/pull/3)（报告重写与口径统一，`9c94f4e`）、[PR #4](https://github.com/fushengyim-dot/baoyan-zhihang/pull/4)（B 批三级下钻接口，[gate pass 2m49s / verify pass 6m56s](https://github.com/fushengyim-dot/baoyan-zhihang/actions/runs/46378772354)）、[PR #5](https://github.com/fushengyim-dot/baoyan-zhihang/pull/5)（前端院校库三级下钻，[gate pass 2m31s / verify pass 5m54s](https://github.com/fushengyim-dot/baoyan-zhihang/actions/runs/46380223770)）、[PR #6](https://github.com/fushengyim-dot/baoyan-zhihang/pull/6)（B 批收口与归档，`0658428`）
+- **走通的 PR（最早六个逐条列出）**：[PR #1](https://github.com/fushengyim-dot/baoyan-zhihang/pull/1)（A 批改动，双绿后合并 `acf76ec`）、[PR #2](https://github.com/fushengyim-dot/baoyan-zhihang/pull/2)（归档与基线，`386fa08`）、[PR #3](https://github.com/fushengyim-dot/baoyan-zhihang/pull/3)（报告重写与口径统一，`9c94f4e`）、[PR #4](https://github.com/fushengyim-dot/baoyan-zhihang/pull/4)（B 批三级下钻接口，[gate pass 2m49s / verify pass 6m56s](https://github.com/fushengyim-dot/baoyan-zhihang/actions/runs/46378772354)）、[PR #5](https://github.com/fushengyim-dot/baoyan-zhihang/pull/5)（前端院校库三级下钻，[gate pass 2m31s / verify pass 5m54s](https://github.com/fushengyim-dot/baoyan-zhihang/actions/runs/46380223770)）、[PR #6](https://github.com/fushengyim-dot/baoyan-zhihang/pull/6)（B 批收口与归档，`0658428`）。截至 2026-12-06 已合并到 [PR #22](https://github.com/fushengyim-dot/baoyan-zhihang/pull/22)（`01e08d8`，统一登录落点修复），中间每个 PR 的检查状态都可在仓库 PR 列表与 Actions 里逐个点开
 - **红灯真能拦住**：PR #4 刚开时只推了规约与红灯用例，`gate` 报 fail（[run 46376816083](https://github.com/fushengyim-dot/baoyan-zhihang/actions/runs/46376816083)，1 分 36 秒），PR 状态 `BLOCKED`；实现转绿后才变成双绿合并——不是"先合并再补测试"
 - **C 批两个 PR**：[PR #8](https://github.com/fushengyim-dot/baoyan-zhihang/pull/8)（红灯用例＋志愿上限/锁定后端，[verify pass 5m46s](https://github.com/fushengyim-dot/baoyan-zhihang/actions/runs/46383535804)）、[PR #9](https://github.com/fushengyim-dot/baoyan-zhihang/pull/9)（六段问卷与三档报告，首次 verify 红在真实浏览器验收：未激活段落禁用了输入；取消禁用后 [gate pass 2m58s / verify pass 7m28s](https://github.com/fushengyim-dot/baoyan-zhihang/actions/runs/46409535116)）、[PR #10](https://github.com/fushengyim-dot/baoyan-zhihang/pull/10)（C 批归档并入基线＋报告补证据，[verify pass 6m09s](https://github.com/fushengyim-dot/baoyan-zhihang/actions/runs/46411127116)）
 - **流程门禁观察版**：CI 另有非必需 `flow` 作业，跑 `scripts/check_flow.py --mode observe` 与对应单测；缺项只列报告、退出 0，不进分支保护必过名单，转必需需单独决议。
 - **flow 与归档 PR**：[PR #11](https://github.com/fushengyim-dot/baoyan-zhihang/pull/11)（流程门禁观察版，gate pass 3m25s / verify pass 5m54s，[run 46413976091](https://github.com/fushengyim-dot/baoyan-zhihang/actions/runs/46413976091)）、[PR #12](https://github.com/fushengyim-dot/baoyan-zhihang/pull/12)（报告补 flow 证据，[verify pass 7m6s](https://github.com/fushengyim-dot/baoyan-zhihang/actions/runs/46415088286)）、[PR #13](https://github.com/fushengyim-dot/baoyan-zhihang/pull/13)（20 个遗留 change 按 A/B/C 分类归档，gate pass 2m58s / verify pass 7m21s，[run 46425545805](https://github.com/fushengyim-dot/baoyan-zhihang/actions/runs/46425545805)）；`flow` 作业非必需，不进必过名单
 - **有据豁免**：[`.trivyignore.yaml`](https://github.com/fushengyim-dot/baoyan-zhihang/blob/master/.trivyignore.yaml) 仅 2 条 `libssl3t64`，写明 `fix_deferred`、影响面（只用于出站 TLS、6333/6334 不对外）与到期日 2026-12-31；其余镜像零豁免
 - **已知限制**：归档快照数据源尚未接入，院校条目只展示官方栏目链接，不提供历史快照；院校列表"N 个院系"按三级目录的学院计数（`college_count`），无目录时回退名称数组长度。
-- **演示录屏**：待录制。计划顺序：跑 `make check` 看全绿 → 学生端三页 → 教师端两入口 → 学生直调接口被 403。上传后把网盘地址回填到报告开头
+- **演示录屏**：待录制。9 个镜头已定稿（含每镜的操作步骤、判定标准与口播稿）：统一登录 `/login` → 教师数据后台 → 资料入库 → 知识库 → 助手配置（提示词第 7 版 + MCP `campus-tools` 已连接）→ 教师 AI 对话（技能「解题引导」+ `knowledge_search` 引用）→ 审计记录 → 学生可追溯检索（关键字 / 向量 / 混合三种模式 + 原文回溯）→ 学生解题助手。上传后把地址回填到报告开头
 
 ### 5.1 公网演示环境（第二轮整改后已上 HTTPS）
 
@@ -124,8 +124,9 @@
 | 安全响应头 | `Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; frame-ancestors 'none'`、`X-Content-Type-Options: nosniff`、`Referrer-Policy: no-referrer` | `curl -sI` |
 | 会话 Cookie | HTTPS 下 `Set-Cookie: n3_session=…; Path=/api/v1; Max-Age=1800; HttpOnly; Secure; SameSite=Strict`；直连 `127.0.0.1:18090` 的明文请求不带 `Secure`，本地开发不受影响 | 同一条登录请求走 443 与直连 18090 各打一次 `curl -D-` |
 | 健康检查 | `{"code":"OK","message":"服务正常","data":{"dependencies":{"mysql":"up","qdrant":"up"}}}` | 公网 GET `/health` |
-| 教师端 | HTTPS 下六个页签全部可渲染，页内直接登录态通过（`demo02`），资料页上传/提取/发布链路可用 | 浏览器实测 + 截图 |
-| 学生对话 | HTTPS 下登录 200 → 建会话 → `POST /messages` 走 SSE，首帧 `meta` 即带 `citations`（命中 37 人案例汇编 `80c3890f…`），随后流式 `delta` | `curl -N` 抓流 |
+| 教师端 | HTTPS 下 8 个页签全部可渲染（数据后台 / 学生情况 / 资料入库 / 知识库 / AI 对话 / 审计记录 / 院校目录 / 助手配置），页内直接登录态通过（`demo02`），资料页上传/提取/发布链路可用 | 浏览器实测 + 截图 |
+| 统一登录 | `/login` 单入口：已登录按角色自动跳走；`?next=` 只在同角色工作区内生效（学生不落教师页、教师不落学生页），`?reason=password` 就地提示改密；教师带学生 `next` 登录实测落 `/teacher-dashboard` | `curl -L` + 浏览器实测 |
+| 学生对话 | HTTPS 下登录 200 → 建会话 → `POST /messages`（入参 `question`）走 SSE，首帧 `meta` 即带 `citations`，实测命中《推免材料清单（演示用）》片段，随后流式 `delta` | `curl -N` 抓流 |
 | 资源占用 | 同一台机器上：nginx 5.6 MB、api 85 MB、mysql 183 MB、qdrant 27 MB；整机 used 511 MB / 3623 MB | `systemctl show -p MemoryCurrent` |
 
 同一台机器的 cgroup 内存都在几十到一两百 MB 量级，说明「先编译再传产物」这条路在这个规格上是站得住的；反过来说，若在 4 GiB 机上直接 `go build`，编译期就会把内存吃满。
