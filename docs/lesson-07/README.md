@@ -6,7 +6,7 @@
 
 | 项 | 判据 | 结果 | 证据 |
 | --- | --- | --- | --- |
-| 仓库地址可访问、教师有权限 | 远端仓库 + 主干保护 | **未完成** | 无 GitHub 授权，暂以本地 `master` + PR 合并记录代替；见 `docs/pr/README.md` |
+| 仓库地址可访问、教师有权限 | 远端仓库 + 主干保护 | 通过 | `https://github.com/fushengyim-dot/baoyan-zhihang`；分支保护必需检查 `gate`/`verify`、`enforce_admins=true`、禁强推；合并走 PR（#16 等）；6 个 tag 已推到 origin |
 | 按 README 从零跑起来 | clone → 填 `.env` → 一条命令 → `/health` | 本机通过 | 下方第三节命令与输出；容器一键待本地 Docker |
 | 提交历史无密钥明文 | `check_secrets.py --history` 零命中 | 通过 | `make check` 输出“密钥零命中” |
 | 变更四份文件齐全 | proposal/design/specs/tasks | 通过 | `openspec/changes/2026-11-24-lesson-07-governance/` |
@@ -19,7 +19,7 @@
 | 配置全外置且缺失即失败 | 缺 `MYSQL_HOST` 启动非零退出 | 通过 | 输出 `invalid configuration: MYSQL_HOST`，`exit=1` |
 | `/health` 免认证 + 依赖状态 | 200 + mysql/qdrant | 通过 | 下方 JSON |
 | 日志一行一条 JSON 带请求标识 | 每行可解析、含 `request_id` | 通过 | 下方日志行 |
-| 骨架标签存在 | `v0.0.1-skeleton` | 通过 | `git tag -l` |
+| 骨架标签存在 | `v0.0.1-skeleton` … `v0.0.6-cloud` | 通过 | `git ls-remote --tags origin` 返回 6 个（2026-12-05 推送） |
 | 交叉评审（另一人从零启动） | 独立会话复现 | 不适用 | 本作业为个人作业，无组员；以“无历史独立会话复现 + 提交记录”代替，如实标注非人工审批 |
 
 ## 二、规约校验
@@ -75,6 +75,5 @@ exit=1
 
 ## 五、未完成与下一步
 
-- 远端仓库与主干保护：需用户 GitHub 授权后创建并推送，再补“教师有权限”证据。
 - 容器模式 `make check`（`MODE=docker`）与镜像构建：需本地 Docker。
 - 独立新会话复测与组内交叉评审：需另一人或另一会话实操。
