@@ -1,5 +1,6 @@
 import React, {useEffect, useRef, useState} from 'react';
 import {StudentNav} from './StudentNav.mjs';
+import {createSSEParser} from './sse.mjs';
 
 const h = React.createElement;
 
@@ -7,43 +8,6 @@ async function jsonRequest(path, options = {}) {
   const response = await fetch(path, {credentials: 'same-origin', ...options});
   const body = await response.json().catch(() => null);
   return {status: response.status, body};
-}
-
-// parseSSE turns a chunk stream into data frames; partial frames are buffered.
-function createSSEParser(onEvent) {
-  let buffer = '';
-  const decoder = new TextDecoder();
-  return {
-    push(chunk) {
-      buffer += decoder.decode(chunk, {stream: true});
-      let index;
-      while ((index = buffer.indexOf('\n\n')) >= 0) {
-        const block = buffer.slice(0, index);
-        buffer = buffer.slice(index + 2);
-        for (const line of block.split('\n')) {
-          if (!line.startsWith('data:')) continue;
-          try {
-            onEvent(JSON.parse(line.slice(5).trim()));
-          } catch {
-            // A malformed frame must not break the rest of the stream.
-          }
-        }
-      }
-    },
-    flush() {
-      const rest = buffer.trim();
-      buffer = '';
-      if (!rest) return;
-      for (const line of rest.split('\n')) {
-        if (!line.startsWith('data:')) continue;
-        try {
-          onEvent(JSON.parse(line.slice(5).trim()));
-        } catch {
-          // ignore trailing partial frames
-        }
-      }
-    },
-  };
 }
 
 export function StudentChat() {
