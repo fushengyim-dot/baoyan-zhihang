@@ -104,7 +104,9 @@ func WithKnowledgeSearch(next http.Handler, accounts service.Accounts, searcher 
 			n3JSON(w, http.StatusUnauthorized, "UNAUTHORIZED", nil)
 			return
 		}
-		if _, role, roleErr := accounts.Actor(r.Context(), accountCookie(r)); roleErr != nil || role != "teacher" {
+		// 教师与学生都能检索：可检索范围由 Search 内部的 actor scope 决定，
+		// 学生的 scope 只覆盖"已发布到平台"的片段与本人片段，未发布的审稿内容仍不可见。
+		if _, role, roleErr := accounts.Actor(r.Context(), accountCookie(r)); roleErr != nil || (role != "teacher" && role != "student") {
 			n3JSON(w, http.StatusForbidden, "FORBIDDEN", nil)
 			return
 		}
