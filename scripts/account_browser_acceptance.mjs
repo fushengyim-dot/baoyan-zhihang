@@ -278,6 +278,7 @@ try {
   await typeByLabel("当前密码", password);
   await typeByLabel("新密码", newPassword);
   await pressEnterOnButton("修改密码");
+  await waitForPath("/login");
   await waitForText("密码已修改，请重新登录");
   assert.ok(hasRequest("PUT", "accounts/me/password"), "password change API request was not sent");
   assert.ok(hasResponse(200, "accounts/me/password"), "password change was not accepted");

@@ -8,17 +8,20 @@ const h = React.createElement;
 // same card; where you land afterwards depends on the role the server returns,
 // not on which page you came from.
 export function LoginPage() {
+  const params = typeof window !== 'undefined' && window.location
+    ? new URLSearchParams(window.location.search)
+    : new URLSearchParams();
+  const next = params.get('next');
+  // 改完密码被送回这里时，说清楚为什么。
+  const carriedNotice = params.get('reason') === 'password' ? '密码已修改，请重新登录。' : '';
   const [ready, setReady] = useState(false);
   const [mode, setMode] = useState('login');
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const [notice, setNotice] = useState('');
+  const [notice, setNotice] = useState(carriedNotice);
 
-  const next = typeof window !== 'undefined' && window.location
-    ? new URLSearchParams(window.location.search).get('next')
-    : null;
 
   useEffect(() => {
     let active = true;
