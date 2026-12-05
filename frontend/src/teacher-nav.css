@@ -19,3 +19,5 @@
  .teacher-tabs{flex-wrap:nowrap;overflow-x:auto;margin-top:10px}
  .teacher-tabs a{white-space:nowrap;padding:10px 12px}
 }
+/* 导航下方一句“这页能干什么”：跟着标签栏一起换行，不挤占标题。 */
+.teacher-nav-hint{flex-basis:100%;order:4;margin:6px 0 14px;padding:7px 11px;border-left:3px solid #176486;background:#f1f7f9;color:#334b53;font-size:13px}

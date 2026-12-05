@@ -1,0 +1,30 @@
+/* 知识库：左对齐的清单表 + 一行概览，重点让“入库没有”一眼可读。 */
+.knowledge-summary{margin:10px 0 18px;padding:12px 14px;border:1px solid #cfdadd;border-left:4px solid #176486;background:#f7fbfc}
+.knowledge-summary p{margin:4px 0}
+.knowledge-summary .text-button{margin-top:6px}
+.knowledge-filters{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 12px}
+.knowledge-filters button{padding:6px 12px;border:1px solid #b9c8cd;border-radius:2px;background:#fff;color:#2f4a53;font:inherit;cursor:pointer}
+.knowledge-filters button.active{border-color:#176486;background:#176486;color:#fff}
+.knowledge-table{width:100%;border-collapse:collapse;font-size:14px}
+.knowledge-table th,.knowledge-table td{padding:9px 8px;border-bottom:1px solid #e2eaed;text-align:left;vertical-align:top}
+.knowledge-table th{background:#f4f8f9;font-weight:600;color:#2c4750}
+.knowledge-table .meta{color:#657a82;font-size:12px}
+.knowledge-status{display:inline-block;padding:1px 7px;border-radius:2px;font-size:12px;border:1px solid transparent}
+.knowledge-status.pending{background:#fff4e0;border-color:#e3b471;color:#7a4d0c}
+.knowledge-status.reviewed{background:#eaf2fb;border-color:#9dbbdc;color:#1d4a78}
+.knowledge-status.published{background:#e8f5ea;border-color:#8fbf98;color:#1c5c2a}
+.knowledge-status.withdrawn{background:#f1f3f4;border-color:#c2ccd0;color:#5a6a70}
+.knowledge-search-form{display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap;margin:10px 0 12px}
+.knowledge-search-form label{display:block;font-size:14px;color:#40595f}
+.knowledge-search-form input{display:block;margin-top:5px;min-width:280px;padding:7px 9px;border:1px solid #aab8be;border-radius:2px;font:inherit}
+.knowledge-hits{list-style:none;padding:0;margin:0}
+.knowledge-hits li{padding:10px 0;border-bottom:1px solid #e2eaed}
+.knowledge-hits li p{margin:6px 0 0;color:#3d545c;font-size:13px;line-height:1.6}
+.chat-knowledge-layout{display:grid;grid-template-columns:220px 1fr;gap:18px;align-items:start}
+.chat-tools{list-style:none;padding:8px 10px;margin:8px 0;border:1px dashed #b9c8cd;background:#fafcfc;font-size:13px}
+.chat-tools li{padding:2px 0}
+.chat-citation-detail{margin:10px 0;padding:10px 12px;border:1px solid #cfdadd;background:#fff}
+.chat-citation-detail h2{margin:0 0 6px;font-size:15px}
+.chat-citation-detail p{white-space:pre-wrap;line-height:1.7}
+.chat-citations .text-button{padding:0;border:0;background:none;color:#125c7b;text-decoration:underline;cursor:pointer;font:inherit}
+@media(max-width:860px){.chat-knowledge-layout{grid-template-columns:1fr}}

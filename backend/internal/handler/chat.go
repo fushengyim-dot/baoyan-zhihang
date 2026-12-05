@@ -172,7 +172,7 @@ func handleChatRoute(w http.ResponseWriter, r *http.Request, actor, role string,
 			n3JSON(w, http.StatusMethodNotAllowed, "METHOD_NOT_ALLOWED", nil)
 		}
 	case path == "/api/v1/chat/sessions":
-		if role != "student" {
+		if role != "student" && role != "teacher" {
 			n3JSON(w, http.StatusForbidden, "FORBIDDEN", nil)
 			return
 		}
@@ -214,7 +214,7 @@ func handleChatRoute(w http.ResponseWriter, r *http.Request, actor, role string,
 			n3JSON(w, http.StatusMethodNotAllowed, "METHOD_NOT_ALLOWED", nil)
 		}
 	case strings.HasPrefix(path, "/api/v1/chat/sessions/"):
-		if role != "student" {
+		if role != "student" && role != "teacher" {
 			n3JSON(w, http.StatusForbidden, "FORBIDDEN", nil)
 			return
 		}

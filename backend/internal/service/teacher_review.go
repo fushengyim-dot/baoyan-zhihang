@@ -26,6 +26,13 @@ type TeacherReviews struct {
 func (s TeacherReviews) Read(ctx context.Context, actor, id string) (repository.TeacherReview, error) {
 	return s.Store.ReadReview(ctx, actor, id)
 }
+// Documents 列出该教师自己提交的资料；actor 为空时返回空列表，由 handler 拦成 401。
+func (s TeacherReviews) Documents(ctx context.Context, actor string) ([]repository.DocumentSummary, error) {
+	if strings.TrimSpace(actor) == "" {
+		return nil, ErrUploadInvalid
+	}
+	return s.Store.Documents(ctx, actor)
+}
 func (s TeacherReviews) Correct(ctx context.Context, actor, id string, in repository.ReviewInput) (repository.TeacherReview, error) {
 	u, e := url.Parse(in.OfficialURL)
 	if in.ExpectedVersion < 0 || strings.TrimSpace(in.Text) == "" || len(in.Text) > 64<<10 || !utf8.ValidString(in.Text) || strings.TrimSpace(in.Institution) == "" || utf8.RuneCountInString(in.Institution) > 160 || len(in.OfficialURL) > 2048 || e != nil || u.Scheme != "https" || u.Hostname() == "" || u.User != nil || u.Fragment != "" {

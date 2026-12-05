@@ -151,3 +151,33 @@ func (s TeacherReviewStore) SearchPublished(ctx context.Context, q string) ([]re
 	}
 	return out, nil
 }
+
+// Documents lists one teacher's uploaded source documents with the review state
+// and how many chunks are currently published. Body text stays out of the list.
+func (s TeacherReviewStore) Documents(ctx context.Context, actor string) ([]repository.DocumentSummary, error) {
+	rows, err := s.DB.QueryContext(ctx, `SELECT d.id,d.title,d.file_name,d.document_format,
+COALESCE(r.status,d.review_status,'pending'),COALESCE(r.version,0),
+COALESCE(NULLIF(r.institution,''),d.institution),COALESCE(NULLIF(r.official_url,''),d.official_url),
+(SELECT COUNT(*) FROM teacher_document_chunks c WHERE c.document_id=d.id),
+CHAR_LENGTH(COALESCE(r.corrected_text,d.extracted_text)),
+DATE_FORMAT(d.submitted_at,'%Y-%m-%d %H:%i')
+FROM teacher_source_documents d LEFT JOIN teacher_document_reviews r ON r.document_id=d.id
+WHERE d.submitted_by=? ORDER BY d.submitted_at DESC LIMIT 200`, actor)
+	if err != nil {
+		return nil, reviewError(err)
+	}
+	defer rows.Close()
+	out := []repository.DocumentSummary{}
+	for rows.Next() {
+		var item repository.DocumentSummary
+		if err := rows.Scan(&item.ID, &item.Title, &item.FileName, &item.Format, &item.Status, &item.Version,
+			&item.Institution, &item.OfficialURL, &item.Chunks, &item.Chars, &item.SubmittedAt); err != nil {
+			return nil, reviewError(err)
+		}
+		out = append(out, item)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, reviewError(err)
+	}
+	return out, nil
+}

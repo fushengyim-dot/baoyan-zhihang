@@ -87,6 +87,36 @@ func WithTeacherReviews(next http.Handler, accounts service.Accounts, reviews se
 		answer(w, data, err)
 	}), accounts)
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		// 教师“知识库”页的数据源：我提交了哪些资料、各自在什么状态、已入库几个块。
+		// 只接管 GET：同一个路径上的 POST 是资料上传，必须留给下游 handler。
+		if r.URL.Path == "/api/v1/teacher-information/documents" && r.Method == http.MethodGet {
+			if r.URL.RawQuery != "" {
+				n3JSON(w, 400, "INVALID_ARGUMENT", nil)
+				return
+			}
+			actor, role, err := accounts.Actor(r.Context(), accountCookie(r))
+			if err != nil {
+				if errors.Is(err, repository.ErrAccountNotFound) {
+					n3JSON(w, 401, "UNAUTHORIZED", nil)
+				} else {
+					n3JSON(w, 503, "DEPENDENCY_UNAVAILABLE", nil)
+				}
+				return
+			}
+			if role != "teacher" {
+				n3JSON(w, 403, "FORBIDDEN", nil)
+				return
+			}
+			ctx, cancel := context.WithTimeout(r.Context(), 5*time.Second)
+			defer cancel()
+			items, err := reviews.Documents(ctx, actor)
+			if err != nil {
+				answer(w, nil, err)
+				return
+			}
+			n3JSON(w, 200, "OK", map[string]any{"items": items})
+			return
+		}
 		if r.URL.Path == "/api/v1/published-documents" {
 			_, _, err := accounts.Actor(r.Context(), accountCookie(r))
 			if err != nil {
