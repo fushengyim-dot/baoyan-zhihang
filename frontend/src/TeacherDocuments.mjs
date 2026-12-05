@@ -29,7 +29,7 @@ export function TeacherDocuments(){
  function edit(field,value){setReview({...review,[field]:value});setDirty(true)}
  function pickFile(event){setFile(event.target.files?.[0]??null);uploadKey.current=null;setNotice('');setError('')}
  return h('main',{className:'teacher-documents'},
-  h('header',{className:'portal-header'},h('div',null,h('p',{className:'portal-kicker'},'教师工作区'),h('h1',null,'资料管理'),h('p',null,'上传原始文件，系统自动提取文字，人工核对后发布。')),h(TeacherNav,{active:'/teacher-documents'})),
+  h('header',{className:'portal-header'},h('div',null,h('p',{className:'portal-kicker'},'教师工作区'),h('h1',null,'资料入库'),h('p',null,'上传原始文件，系统自动提取文字，人工核对后发布。发布的内容会切成知识块：AI 对话会引用它，学生也能在“可追溯资料检索”里查到。')),h(TeacherNav,{active:'/teacher-documents'})),
   loading?h('p',{role:'status'},'正在检查登录状态…'):authError?h('section',null,h('p',{role:'alert'},authError),h('button',{onClick:revalidate},'重新检查登录')):!account?h(TeacherLogin,{onSuccess:revalidate,note:'资料上传与审核仅限教师账号；登录后本页自动加载。'}):h(React.Fragment,null,
    h(TeacherAccount,{username:account.username,role:account.role,onSignedOut:revalidate}),
    account.role==='teacher'?h('section',{'aria-label':'教师资料'},
