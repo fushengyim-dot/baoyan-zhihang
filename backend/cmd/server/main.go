@@ -32,17 +32,30 @@ func run() error {
 		return e
 	}
 	if len(os.Args) > 1 && os.Args[1] == "probe" {
-		client := http.Client{Timeout: 3 * time.Second}
+		// ExecStartPost runs right after the process is forked, before the listener
+		// exists, so the probe has to wait for /health instead of failing at once.
+		deadline := time.Now().Add(60 * time.Second)
+		client := http.Client{Timeout: 2 * time.Second}
 		_, port, _ := net.SplitHostPort(c.HTTPAddr)
-		r, e := client.Get("http://" + net.JoinHostPort("127.0.0.1", port) + "/health")
-		if e != nil {
-			return fmt.Errorf("not ready")
+		url := "http://" + net.JoinHostPort("127.0.0.1", port) + "/health"
+		lastErr := fmt.Errorf("not ready")
+		for {
+			r, e := client.Get(url)
+			if e == nil {
+				status := r.StatusCode
+				r.Body.Close()
+				if status == 200 {
+					return nil
+				}
+				lastErr = fmt.Errorf("not ready: status %d", status)
+			} else {
+				lastErr = e
+			}
+			if time.Now().After(deadline) {
+				return fmt.Errorf("not ready: %v", lastErr)
+			}
+			time.Sleep(200 * time.Millisecond)
 		}
-		defer r.Body.Close()
-		if r.StatusCode != 200 {
-			return fmt.Errorf("not ready")
-		}
-		return nil
 	}
 	if len(os.Args) > 1 && os.Args[1] == "account" {
 		if !c.AccountAuthEnabled {
@@ -50,10 +63,13 @@ func run() error {
 		}
 		return runAccountAdmin(c)
 	}
+	logger := slog.New(slog.NewJSONHandler(os.Stdout, nil))
+	started := time.Now()
 	db, e := adapter.OpenMySQL(c)
 	if e != nil {
 		return e
 	}
+	logger.Info("startup", "stage", "mysql", "duration_ms", time.Since(started).Milliseconds())
 	defer db.Close()
 	if len(os.Args) > 1 && os.Args[1] == "teacher-originals" {
 		if len(os.Args) != 3 || os.Args[2] != "reconcile" || !c.AccountAuthEnabled || c.TeacherSourceDir == "" {
@@ -74,8 +90,8 @@ func run() error {
 			return e
 		}
 		cancel()
+		logger.Info("startup", "stage", "migrate", "duration_ms", time.Since(started).Milliseconds())
 	}
-	logger := slog.New(slog.NewJSONHandler(os.Stdout, nil))
 	client := &http.Client{Timeout: 2 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
 	svc := service.Service{Version: c.Version, MySQL: adapter.SQLProbe{DB: db}, Qdrant: adapter.HTTPProbe{URL: c.QdrantURL, Client: client}, Now: time.Now}
 	syntheticPublicData := adapter.NewSyntheticPublicInformation()
@@ -119,6 +135,7 @@ func run() error {
 			VectorEnabled: c.EmbeddingEnabled, QueryEmbeddingAllowed: c.EmbeddingPrivateTextEnabled,
 		}
 		baseHandler = handler.WithKnowledgeSearch(baseHandler, accounts, retrieval, chunks, retrieval)
+		logger.Info("startup", "stage", "knowledge", "duration_ms", time.Since(started).Milliseconds())
 		if c.ChatEnabled {
 			chatGateway, err := adapter.NewChatGateway(adapter.ChatGatewayConfig{
 				BaseURL: c.ChatBaseURL, Model: c.ChatModel, APIKey: c.ChatAPIKey,
@@ -137,6 +154,7 @@ func run() error {
 			}
 			baseHandler = handler.WithChat(baseHandler, accounts, chatSvc, assistant, &mcpRegistry, logger)
 			baseHandler = handler.WithMCP(baseHandler, accounts, mcpRegistry, logger)
+			logger.Info("startup", "stage", "chat+ mcp", "duration_ms", time.Since(started).Milliseconds())
 		}
 		if c.TeacherSourceDir != "" {
 			pdf, err := adapter.NewTeacherPDF()
@@ -144,6 +162,9 @@ func run() error {
 				return err
 			}
 			defer pdf.Close()
+			// Build the pdfium WASM pool off the critical path; the first PDF upload
+			// waits for it only while it is still being compiled.
+			go pdf.Warmup()
 			ocr := adapter.TesseractTeacherOCR{Executable: c.TeacherOCRExecutable, TempDir: c.TeacherSourceDir, ScaleDivisor: c.TeacherOCRScaleDivisor}
 			if err := os.MkdirAll(c.TeacherSourceDir, 0700); err != nil {
 				return fmt.Errorf("teacher storage unavailable")
@@ -160,6 +181,7 @@ func run() error {
 		}
 	}
 	baseHandler = handler.WithAudit(handler.WithSameOrigin(baseHandler), accounts, logger, adapter.N3Store{DB: db})
+	logger.Info("startup", "stage", "routes", "duration_ms", time.Since(started).Milliseconds())
 	srv := &http.Server{Addr: c.HTTPAddr, Handler: baseHandler, ReadHeaderTimeout: 3 * time.Second, ReadTimeout: 35 * time.Second, WriteTimeout: 35 * time.Second, IdleTimeout: 30 * time.Second, MaxHeaderBytes: 8192}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
@@ -167,6 +189,7 @@ func run() error {
 	if err != nil {
 		return fmt.Errorf("server startup failed")
 	}
+	logger.Info("startup", "stage", "listen", "addr", c.HTTPAddr, "duration_ms", time.Since(started).Milliseconds())
 	return serve(ctx, srv, listener)
 }
 

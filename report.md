@@ -141,11 +141,26 @@ follow=200 final=https://118.178.176.32.sslip.io/teacher-documents
 
 浏览器侧同样如此：打开 `http://118.178.176.32:8080/teacher-documents`，地址会自己落到 `https://118.178.176.32.sslip.io/teacher-documents`，页面标题是「资料管理 · 教师工作区」。
 
+启动各阶段的打点（同一份二进制，改前 / 改后）：
+
+```
+# 改前：routes 段吃掉 13.5 秒（pdfium WASM 同步编译）
+{"stage":"mysql","duration_ms":0}   {"stage":"migrate","duration_ms":19}
+{"stage":"chat+ mcp","duration_ms":19}   {"stage":"routes","duration_ms":13512}
+{"stage":"listen","duration_ms":13513}
+
+# 改后：WASM 池懒初始化 + 后台预热
+{"stage":"mysql","duration_ms":0}   {"stage":"migrate","duration_ms":21}
+{"stage":"routes","duration_ms":22}   {"stage":"listen","duration_ms":26}
+```
+
+`Stage: routes` 是路由全部注册完的时间点，`listen` 是端口真正打开的时间点——两者相差 13.5 秒，说明阻塞发生在"注册路由"这一段里的某个构造，而不是连库或建表。
+
 四条仍然成立、必须写清的限制：
 
 - **域名不是买的**：课程只要求「须公网可访问」，第 10 课的验收写法是 `https://<部署域名>/`，未规定域名来源；这里用 `sslip.io` 的免费泛解析把 `118.178.176.32` 映射成一个可签发证书的主机名，满足"可访问 + 证书可信"，但属于演示用地址，随时可能被解析策略影响，正式交付应换成自有域名。证书 90 天自动续期，续期依赖 80 端口的 ACME 路径保持可达。
 - **8080 只留跳转、不再出明文页面**：旧链接（`http://118.178.176.32:8080/…`）仍可点，但服务端统一 301 到 HTTPS，页面上不再有明文副本。保留这个端口只为一件事——早前发出去的地址不变成死链；完整站点配置备份在服务器 `baoyan.8080-origin.bak`，要回滚是一条 `cp` 加 `reload` 的事。
-- **重启有一段空窗**：`systemctl restart baoyan-api` 后进程要连库、跑迁移，实测约 16 秒才监听 `127.0.0.1:18090`，这段时间 nginx 返回 502。演示前重启要留出这个时间，或者先用 `/health` 探到 200 再开讲——这条也解释清了一个常见误判：服务 `active` 不等于已经接得住流量。
+- **重启空窗从 16 秒压到 26 毫秒**：最早 `systemctl restart baoyan-api` 之后要等十几秒才监听 `127.0.0.1:18090`，这段时间 nginx 返 502。加了启动打点才看清真因——不是连库（0 ms）、不是迁移（19–25 ms），而是注册教师路由时 `adapter.NewTeacherPDF()` 同步编译 pdfium 的 WASM runtime，单这一步吃掉 13.5 秒。改法两步：PDF 池改成懒初始化（首次用到才 `ensure()`，同时后台 `Warmup()` 预热，首单不必等冷编译），systemd 增加 `ExecStartPost=/opt/baoyan/bin/api probe` 作为就绪门（probe 轮询 `/health` 直到 200 才让 `restart` 返回）。改后同一条命令，`listen` 打点落在 26 ms，`/health` 立即 200；PDF 上传实测仍正常（上传 128 ms，提取出原文 16 个字符）。这也顺手纠正了一个易犯的误判：服务 `active` 不等于已经接得住流量，判据只能是 `/health`。
 - **qdrant 有历史重启**：`NRestarts=9`，发生在试运行调参阶段，当前进程稳定、依赖探针持续 `up`；由于不是本机 Docker 环境，这一项按观察项留底，不给"零故障"的结论。
 
 ## 6 复盘（不计分，必写）

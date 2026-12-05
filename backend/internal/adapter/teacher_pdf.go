@@ -11,22 +11,57 @@ import (
 	"group-platform/internal/repository"
 	"image/png"
 	"strings"
+	"sync"
 	"time"
 )
 
-type TeacherPDF struct{ pool pdfium.Pool }
+// TeacherPDF keeps the pdfium WASM pool lazy: compiling the runtime costs ~13s of
+// CPU on a small VM, and doing it before the HTTP listener delays every restart.
+// The pool is created on first use (or by Warmup in the background) instead.
+type TeacherPDF struct {
+	mu   sync.Mutex
+	pool pdfium.Pool
+	err  error
+}
 
-func NewTeacherPDF() (*TeacherPDF, error) {
+func NewTeacherPDF() (*TeacherPDF, error) { return &TeacherPDF{}, nil }
+
+func (p *TeacherPDF) ensure() error {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if p.pool != nil {
+		return nil
+	}
+	if p.err != nil {
+		return p.err
+	}
 	pool, err := webassembly.Init(webassembly.Config{MinIdle: 1, MaxIdle: 1, MaxTotal: 1})
 	if err != nil {
-		return nil, errors.New("PDF unavailable")
+		p.err = errors.New("PDF unavailable")
+		return p.err
 	}
-	return &TeacherPDF{pool: pool}, nil
+	p.pool = pool
+	return nil
 }
-func (p *TeacherPDF) Close() error { return p.pool.Close() }
+
+// Warmup builds the pool ahead of the first upload; call it from a goroutine so
+// start-up never waits on it.
+func (p *TeacherPDF) Warmup() { _ = p.ensure() }
+
+func (p *TeacherPDF) Close() error {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if p.pool == nil {
+		return nil
+	}
+	return p.pool.Close()
+}
 func (p *TeacherPDF) ExtractPDF(ctx context.Context, data []byte, ocr documentOCR) (repository.ExtractedDocument, error) {
 	result := repository.ExtractedDocument{Format: "pdf"}
 	if err := ctx.Err(); err != nil {
+		return result, err
+	}
+	if err := p.ensure(); err != nil {
 		return result, err
 	}
 	instance, err := p.pool.GetInstance(time.Second)

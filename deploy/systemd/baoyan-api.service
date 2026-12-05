@@ -1,0 +1,22 @@
+[Unit]
+Description=Baoyan Zhihang API (course demo)
+After=network-online.target mysql.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=root
+EnvironmentFile=/opt/baoyan/api.env
+ExecStart=/opt/baoyan/bin/api
+# restart/start only returns once /health answers 200, so a deploy script cannot
+# mistake "systemd started it" for "the API accepts traffic".
+ExecStartPost=/opt/baoyan/bin/api probe
+TimeoutStartSec=120
+Restart=always
+RestartSec=3
+LimitNOFILE=65536
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target
