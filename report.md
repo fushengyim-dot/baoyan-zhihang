@@ -3,7 +3,7 @@
 - 项目：保研智航——面向准备推免的本科生，提供院校与项目信息检索、背景定位、推免志愿模拟；学生端只给学生功能，教师工具只对教师开放，院校信息必须带来源
 - 成员与分工：个人独立完成（组内 13 人，本人一人成组）。后端与鉴权在 `backend/`，前端五页在 `frontend/src/`，规约在 `openspec/`，验证记录在 `reports/`
 - 仓库地址：<https://github.com/fushengyim-dot/baoyan-zhihang>（public，默认分支 `master`）
-- 在线演示地址（公网，已配 HTTPS）：<https://118.178.176.32.sslip.io/>（旧入口 `http://118.178.176.32:8080/` 保留兼容）
+- 在线演示地址（公网，已配 HTTPS）：<https://118.178.176.32.sslip.io/>（旧入口 `http://118.178.176.32:8080/` 现返回 301，跳到同一地址，不提供明文页面）
 - 演示视频下载地址：待录制，上传后回填（见第 5 节状态说明）
 - 使用的 Harness：豆包（网页版 Agent 模式）
 - 支撑记录目录：[`reports/`](https://github.com/fushengyim-dot/baoyan-zhihang/tree/master/reports)（评审、三查、门禁、压测记录）
@@ -119,7 +119,8 @@
 | 公网入口 | `https://118.178.176.32.sslip.io/`；80 端口只留 ACME 校验并 301 跳 443 | 服务器内 `openssl s_client` + 公网 `fetch /health` 均 200 |
 | 证书 | Let's Encrypt，`CN=118.178.176.32.sslip.io`，签发 2026-12-05，到期 2027-03-05；`certbot.timer` 每日检查续期，`certbot renew --dry-run` 模拟续期成功 | `openssl x509 -noout -subject -issuer -dates`、`certbot renew --dry-run` |
 | 网络 | 安全组入方向 6 条：SSH 22 / RDP 3389 / ICMP / 8080 + 新增 HTTP 80、HTTPS 443，源均 `0.0.0.0/0` | 控制台规则列表 + 公网实连 |
-| 进程与端口 | nginx 1.18.0 听 80/443/8080；`api` 只听 `127.0.0.1:18090`；mysql `127.0.0.1:3306`；qdrant `0.0.0.0:6333` | `ss -lntp` |
+| 单一入口 | 8080 只做兼容跳转：`/`、`/teacher-documents`、`/api/v1/health` 一律 `301` 到 `https://118.178.176.32.sslip.io…`，跟随跳转后落 200；输出从 200 变 301 后仍服务 | `curl -w '%{http_code} %{redirect_url}'`、`curl -L` |
+| 进程与端口 | nginx 1.18.0 听 80/443/8080（8080 仅 301）；`api` 只听 `127.0.0.1:18090`；mysql `127.0.0.1:3306`；qdrant `0.0.0.0:6333` | `ss -lntp` |
 | 安全响应头 | `Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; frame-ancestors 'none'`、`X-Content-Type-Options: nosniff`、`Referrer-Policy: no-referrer` | `curl -sI` |
 | 健康检查 | `{"code":"OK","message":"服务正常","data":{"dependencies":{"mysql":"up","qdrant":"up"}}}` | 公网 GET `/health` |
 | 教师端 | HTTPS 下六个页签全部可渲染，页内直接登录态通过（`demo02`），资料页上传/提取/发布链路可用 | 浏览器实测 + 截图 |
@@ -128,10 +129,21 @@
 
 同一台机器的 cgroup 内存都在几十到一两百 MB 量级，说明「先编译再传产物」这条路在这个规格上是站得住的；反过来说，若在 4 GiB 机上直接 `go build`，编译期就会把内存吃满。
 
+8080 收敛为跳转这一步的原始输出（在服务器上即可复跑）：
+
+```
+$ curl -s -o /dev/null -w '%{http_code} %{redirect_url}\n' http://118.178.176.32:8080/teacher-documents
+301 https://118.178.176.32.sslip.io/teacher-documents
+$ curl -s -o /dev/null -w 'follow=%{http_code} final=%{url_effective}\n' -L http://118.178.176.32:8080/teacher-documents
+follow=200 final=https://118.178.176.32.sslip.io/teacher-documents
+```
+
+浏览器侧同样如此：打开 `http://118.178.176.32:8080/teacher-documents`，地址会自己落到 `https://118.178.176.32.sslip.io/teacher-documents`，页面标题是「资料管理 · 教师工作区」。
+
 三条仍然成立、必须写清的限制：
 
-- **域名不是买的**：用 `sslip.io` 的免费泛解析把 `118.178.176.32` 映射成一个可签发证书的主机名，属于演示用地址，随时可能被解析策略影响；正式交付应换成自有域名。证书 90 天自动续期，续期依赖 80 端口的 ACME 路径保持可达。
-- **8080 明文站点没有关**：旧的 `http://118.178.176.32:8080/` 仍在服务，用于兼容早前发出去的链接；是否统一 301 到 HTTPS 尚未定，暂按「双入口」记录，不宣称"已强制 HTTPS"。
+- **域名不是买的**：课程只要求「须公网可访问」，第 10 课的验收写法是 `https://<部署域名>/`，未规定域名来源；这里用 `sslip.io` 的免费泛解析把 `118.178.176.32` 映射成一个可签发证书的主机名，满足"可访问 + 证书可信"，但属于演示用地址，随时可能被解析策略影响，正式交付应换成自有域名。证书 90 天自动续期，续期依赖 80 端口的 ACME 路径保持可达。
+- **8080 只留跳转、不再出明文页面**：旧链接（`http://118.178.176.32:8080/…`）仍可点，但服务端统一 301 到 HTTPS，页面上不再有明文副本。保留这个端口只为一件事——早前发出去的地址不变成死链；完整站点配置备份在服务器 `baoyan.8080-origin.bak`，要回滚是一条 `cp` 加 `reload` 的事。
 - **qdrant 有历史重启**：`NRestarts=9`，发生在试运行调参阶段，当前进程稳定、依赖探针持续 `up`；由于不是本机 Docker 环境，这一项按观察项留底，不给"零故障"的结论。
 
 ## 6 复盘（不计分，必写）
