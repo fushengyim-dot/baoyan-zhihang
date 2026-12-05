@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { DemoAccountHints } from './DemoAccountHints.mjs';
-import { authRequest, goHome, safeNext } from './auth.mjs';
+import { authRequest, goHome, safeNext, takeLoginReason } from './auth.mjs';
 
 const h = React.createElement;
 
@@ -24,6 +24,10 @@ export function LoginPage() {
 
 
   useEffect(() => {
+    if (!carriedNotice) {
+      const saved = takeLoginReason();
+      if (saved) setNotice(saved);
+    }
     let active = true;
     (async () => {
       const { status, body } = await authRequest('/api/v1/accounts/me');

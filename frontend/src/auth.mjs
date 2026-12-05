@@ -38,6 +38,27 @@ export function goLogin(next) {
   return leave(loginURL(next));
 }
 
+const REASON_KEY = 'baoyan.login.reason';
+
+// 页面跳登录时有两条路在跑（业务动作和 GoLogin 组件），用 sessionStorage
+// 传一句话，避免两边各 replace 一次、后一次把前一次的 query 冲掉。
+export function markLoginReason(reason) {
+  try {
+    if (typeof sessionStorage !== 'undefined') sessionStorage.setItem(REASON_KEY, reason);
+  } catch {}
+}
+
+export function takeLoginReason() {
+  try {
+    if (typeof sessionStorage === 'undefined') return '';
+    const saved = sessionStorage.getItem(REASON_KEY) ?? '';
+    sessionStorage.removeItem(REASON_KEY);
+    return saved === 'password' ? '密码已修改，请重新登录。' : '';
+  } catch {
+    return '';
+  }
+}
+
 // Leave for /login carrying a reason we want shown on the card, and the page
 // the person was on so they can come back after signing in again.
 export function goLoginReason(reason) {
