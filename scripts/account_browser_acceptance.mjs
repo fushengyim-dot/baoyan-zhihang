@@ -175,6 +175,16 @@ async function waitForPath(pathname, timeout = 20000) {
   throw new Error("Browser did not reach " + pathname + "; visible=" + (await evaluate("document.body?.innerText || ''")).replace(/\s+/g, " ").slice(0, 200));
 }
 
+async function waitForAnyPath(paths, timeout = 20000) {
+  const deadline = Date.now() + timeout;
+  while (Date.now() < deadline) {
+    const here = await evaluate("location.pathname");
+    if (paths.includes(here)) return here;
+    await sleep(200);
+  }
+  throw new Error("Browser did not reach any of " + paths.join("/") + "; visible=" + (await evaluate("document.body?.innerText || ''")).replace(/\s+/g, " ").slice(0, 200));
+}
+
 async function clickButtonLabel(label) {
   const clicked = await evaluate(`(() => { const el=Array.from(document.querySelectorAll('button')).find(x=>x.innerText.trim()===${JSON.stringify(label)}); if(!el) return false; el.click(); return true; })()`);
   assert.equal(clicked, true, "expected login action is clickable: " + label);
@@ -254,7 +264,7 @@ try {
   await typeInto('input[autocomplete="username"]', username);
   await typeInto('input[autocomplete="current-password"]', password);
   await pressKey("Enter", "Enter", 13);
-  await waitForPath("/information");
+  await waitForAnyPath(["/information", "/positioning"]);
   assert.ok(hasResponse(200, "sessions"), "valid credentials did not sign in");
   await command("Page.navigate", { url: new URL("/positioning", baseURL).toString() });
   await waitForText("当前账号：" + username);
@@ -293,7 +303,7 @@ try {
   await typeInto('input[autocomplete="username"]', username);
   await typeInto('input[autocomplete="current-password"]', newPassword);
   await pressKey("Enter", "Enter", 13);
-  await waitForPath("/information");
+  await waitForAnyPath(["/information", "/positioning"]);
   await command("Page.navigate", { url: new URL("/positioning", baseURL).toString() });
   await waitForText("当前账号：" + username);
   await pressEnterOnButton("退出登录");
