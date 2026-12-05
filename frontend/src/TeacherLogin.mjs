@@ -1,4 +1,5 @@
 import React,{useState} from 'react';
+import {DemoAccountHints} from './DemoAccountHints.mjs';
 
 const h=React.createElement;
 
@@ -36,6 +37,7 @@ export function TeacherLogin({onSuccess,note}){
  return h('section',{className:'teacher-login','aria-label':'教师登录'},
   h('h2',null,'教师登录'),
   h('p',{className:'meta'},note||'教师工作区需要教师账号；登录后本页内容自动刷新。'),
+  h(DemoAccountHints,null),
   h('form',{onSubmit:e=>void submit(e)},
    h('label',null,'账号',h('input',{required:true,autoComplete:'username',maxLength:120,value:username,disabled:busy,onChange:e=>setUsername(e.target.value)})),
    h('label',null,'密码',h('input',{required:true,type:'password',autoComplete:'current-password',maxLength:200,value:password,disabled:busy,onChange:e=>setPassword(e.target.value)})),
