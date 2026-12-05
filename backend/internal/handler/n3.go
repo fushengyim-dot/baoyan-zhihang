@@ -21,7 +21,7 @@ func WithN3(next http.Handler, enabled bool, n service.N3, loggers ...*slog.Logg
 		return next
 	}
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if !strings.HasPrefix(r.URL.Path, "/api/v1/") || !strings.Contains(r.URL.Path, "synthetic") && !strings.Contains(r.URL.Path, "student-profiles") && !strings.Contains(r.URL.Path, "location-reports") && !strings.Contains(r.URL.Path, "student-volunteer-plans") && !strings.Contains(r.URL.Path, "student-volunteer-system") && !strings.Contains(r.URL.Path, "student-interactions") && r.URL.Path != "/api/v1/account-auth-mode" {
+		if !strings.HasPrefix(r.URL.Path, "/api/v1/") || !strings.Contains(r.URL.Path, "synthetic") && !strings.Contains(r.URL.Path, "student-profiles") && !strings.Contains(r.URL.Path, "location-reports") && !strings.Contains(r.URL.Path, "student-volunteer-plans") && !strings.Contains(r.URL.Path, "student-volunteer-system") && !strings.Contains(r.URL.Path, "volunteer-overview") && !strings.Contains(r.URL.Path, "student-interactions") && r.URL.Path != "/api/v1/account-auth-mode" {
 			next.ServeHTTP(w, r)
 			return
 		}
@@ -110,6 +110,10 @@ func WithN3(next http.Handler, enabled bool, n service.N3, loggers ...*slog.Logg
 		case r.URL.Path == "/api/v1/teacher/student-interactions":
 			allowed = []string{http.MethodGet}
 		case strings.HasPrefix(r.URL.Path, "/api/v1/teacher/student-interactions/"):
+			allowed = []string{http.MethodGet}
+		case r.URL.Path == "/api/v1/teacher/volunteer-overview":
+			allowed = []string{http.MethodGet}
+		case strings.HasPrefix(r.URL.Path, "/api/v1/teacher/volunteer-overview/"):
 			allowed = []string{http.MethodGet}
 		case strings.HasPrefix(r.URL.Path, "/api/v1/teacher/location-reports/"):
 			allowed = []string{http.MethodGet}
@@ -379,6 +383,35 @@ func WithN3(next http.Handler, enabled bool, n service.N3, loggers ...*slog.Logg
 				out = append(out, json.RawMessage(item))
 			}
 			n3JSON(w, 200, "OK", out)
+		case r.URL.Path == "/api/v1/teacher/volunteer-overview" && r.Method == http.MethodGet:
+			if role != "teacher" {
+				n3JSON(w, 403, "FORBIDDEN", nil)
+				return
+			}
+			overview, err := n.TeacherVolunteerOverview(r.Context())
+			if err != nil {
+				n3JSON(w, 503, "DEPENDENCY_UNAVAILABLE", nil)
+				return
+			}
+			n3JSON(w, 200, "OK", overview)
+		case strings.HasPrefix(r.URL.Path, "/api/v1/teacher/volunteer-overview/") && r.Method == http.MethodGet:
+			if role != "teacher" {
+				n3JSON(w, 403, "FORBIDDEN", nil)
+				return
+			}
+			studentID := strings.TrimPrefix(r.URL.Path, "/api/v1/teacher/volunteer-overview/")
+			if !n3AccountID.MatchString(studentID) {
+				n3JSON(w, 400, "INVALID_ARGUMENT", nil)
+				return
+			}
+			row, err := n.TeacherVolunteerDetail(r.Context(), studentID)
+			if errors.Is(err, service.ErrN3NotFound) {
+				n3JSON(w, 404, "NOT_FOUND", nil)
+			} else if err != nil {
+				n3JSON(w, 503, "DEPENDENCY_UNAVAILABLE", nil)
+			} else {
+				n3JSON(w, 200, "OK", row)
+			}
 		case strings.HasPrefix(r.URL.Path, "/api/v1/teacher/location-reports/") && r.Method == http.MethodGet:
 			if role != "teacher" {
 				n3JSON(w, 403, "FORBIDDEN", nil)

@@ -52,6 +52,23 @@ type StudentInteractionStore interface {
 	RecordInformationSearch(context.Context, string, string, string, int) error
 }
 
+// TeacherVolunteerSnapshot is a teacher-only read of one student's latest
+// volunteer simulation document. It never carries credentials.
+type TeacherVolunteerSnapshot struct {
+	StudentID string
+	Username  string
+	Version   int
+	UpdatedAt time.Time
+	Document  []byte
+}
+
+// TeacherVolunteerOverviewStore reads the latest simulation document of each
+// student for the read-only teacher dashboard.
+type TeacherVolunteerOverviewStore interface {
+	TeacherVolunteerSnapshots(context.Context, int) ([]TeacherVolunteerSnapshot, error)
+	TeacherVolunteerSnapshot(context.Context, string) (TeacherVolunteerSnapshot, error)
+}
+
 // StudentPositioningReadStore exposes only the raw latest report to the service,
 // which must project out teacher-only fields before returning it to a student.
 type StudentPositioningReadStore interface {

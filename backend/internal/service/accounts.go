@@ -54,6 +54,22 @@ func (s AccountSessionStore) TeacherVolunteerPlans(ctx context.Context, limit in
 	}
 	return store.TeacherVolunteerPlans(ctx, limit)
 }
+func (s AccountSessionStore) TeacherVolunteerSnapshots(ctx context.Context, limit int) ([]repository.TeacherVolunteerSnapshot, error) {
+	store, ok := s.N3Store.(repository.TeacherVolunteerOverviewStore)
+	if !ok {
+		return nil, errors.New("teacher volunteer overview store unavailable")
+	}
+	return store.TeacherVolunteerSnapshots(ctx, limit)
+}
+
+func (s AccountSessionStore) TeacherVolunteerSnapshot(ctx context.Context, studentID string) (repository.TeacherVolunteerSnapshot, error) {
+	store, ok := s.N3Store.(repository.TeacherVolunteerOverviewStore)
+	if !ok {
+		return repository.TeacherVolunteerSnapshot{}, errors.New("teacher volunteer overview store unavailable")
+	}
+	return store.TeacherVolunteerSnapshot(ctx, studentID)
+}
+
 func (s AccountSessionStore) UpdateVolunteerSystem(ctx context.Context, owner, key, requestHash, id string, apply func([]byte) ([]byte, error)) (string, int, error) {
 	store, ok := s.N3Store.(repository.StudentVolunteerSystemStore)
 	if !ok {

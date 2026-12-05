@@ -486,3 +486,19 @@ func TestVolunteerPlanEnforcesOfficialLimits(t *testing.T) {
 		t.Fatalf("lock response lacks lock_until: %s", second.Body.String())
 	}
 }
+
+var fakeOverviewDocument = []byte(`{"schema_version":2,"title":"我的推免志愿","qualification":{"eligible":true,"confirmed":true},"acknowledged":true,"personal_info":{"basic":{"name":"演示学生","institution":"北京交通大学","major":"计算机科学与技术"},"study_work":{"school":"北京交通大学"},"enrollment":{"student_id":"20260001"},"contact":{"phone":"13800000000","email":"student@example.edu.cn"},"household":{"province":"北京市"}},"fee":{"amount":100,"paid":true,"paid_at":"2026-12-05T02:26:59Z"},"choices":[{"id":"c1","institution":"北京大学","college":"计算机学院","program":"计算机技术","status":"admission_accepted","submitted_at":"2026-12-05T02:14:00Z"}],"interview_notices":[{"id":"i1","choice_id":"c1","institution":"北京大学","status":"accepted"}],"admission_notices":[{"id":"a1","choice_id":"c1","institution":"北京大学","status":"pending"}],"messages":[{"id":"m1","text":"演练：北京大学 发来待录取通知","created_at":"2026-12-05T02:28:34Z"}]}`)
+
+func (f *fakeN3) TeacherVolunteerSnapshots(context.Context, int) ([]repository.TeacherVolunteerSnapshot, error) {
+	return []repository.TeacherVolunteerSnapshot{{
+		StudentID: "n3-student-1", Username: "demo01", Version: 4,
+		UpdatedAt: time.Date(2026, 9, 24, 6, 0, 0, 0, time.UTC), Document: fakeOverviewDocument,
+	}}, nil
+}
+
+func (f *fakeN3) TeacherVolunteerSnapshot(_ context.Context, studentID string) (repository.TeacherVolunteerSnapshot, error) {
+	if studentID != "n3-student-1" {
+		return repository.TeacherVolunteerSnapshot{}, repository.ErrNotFound
+	}
+	return repository.TeacherVolunteerSnapshot{StudentID: studentID, Username: "demo01", Version: 4, UpdatedAt: time.Date(2026, 9, 24, 6, 0, 0, 0, time.UTC), Document: fakeOverviewDocument}, nil
+}

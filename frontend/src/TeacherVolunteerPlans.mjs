@@ -1,4 +1,5 @@
 import React,{useEffect,useRef,useState} from 'react';
+import {TeacherNav} from './TeacherNav.mjs';
 
 const h=React.createElement;
 async function read(path){
@@ -117,5 +118,5 @@ export function TeacherVolunteerPlans(){
    h('ol',null,...(item.plan?.choices||[]).map((choice,index)=>h('li',{key:index},`${choice.institution}${choice.college?` · ${choice.college}`:''} · ${choice.program}`)))))):h('p',null,'暂时没有已保存的学生方案。')),
   h('section',{className:'teacher-interactions'},h('h2',null,'最近的学生操作记录'),h('p',{className:'meta'},'最多显示最近100条；保存档案、生成定位和保存方案记录版本，登录学生直接检索记录时间与本页结果条数。不保存档案正文、检索词或筛选内容；账号删除时一并删除记录。'),events.length?h('ol',null,...events.map((event,index)=>h('li',{key:`${event.record_id||'search'}-${event.event_type}-${index}`},h('strong',null,eventDescription(event)),h('p',null,`学生账号：${event.student_id}`),h('time',null,String(event.created_at||'时间未记录'))))):h('p',null,'暂时没有学生操作记录。')));
  if(state==='empty')body=h(React.Fragment,null,h('section',{className:'teacher-positioning'},h('h2',null,'学生背景与定位依据'),h('p',null,'暂时没有已提交的学生档案。')),h('section',null,h('h2',null,'最近保存的志愿方案'),h('p',null,'暂时没有已保存的学生方案。')),h('section',{className:'teacher-interactions'},h('h2',null,'最近的学生操作记录'),h('p',null,'暂时没有学生操作记录。')));
- return h('main',{className:'portal'},h('header',{className:'portal-header'},h('div',null,h('p',{className:'portal-kicker'},'教师工作区'),h('h1',null,'学生情况'),h('p',null,'查看学生提交的背景、定位依据、志愿方案和相关操作记录。')),h('nav',{className:'utility-nav'},h('a',{href:'/teacher-documents'},'资料管理'))),body,h('p',{className:'data-note'},'操作记录不保存档案正文、检索词或筛选内容；真实去向数据库覆盖分析、来源核验和冲稳保校准仍待后续数据与规则接入。'));
+ return h('main',{className:'portal'},h('header',{className:'portal-header'},h('div',null,h('p',{className:'portal-kicker'},'教师工作区'),h('h1',null,'学生情况'),h('p',null,'查看学生提交的背景、定位依据、志愿方案和相关操作记录。')),h(TeacherNav,{active:'/teacher-students'})),body,h('p',{className:'data-note'},'操作记录不保存档案正文、检索词或筛选内容；真实去向数据库覆盖分析、来源核验和冲稳保校准仍待后续数据与规则接入。'));
 }
