@@ -159,7 +159,7 @@ func run() error {
 			baseHandler = handler.WithTeacherReviews(baseHandler, accounts, service.TeacherReviews{Store: adapter.TeacherReviewStore{DB: db}, Originals: adapter.TeacherUploadStore{DB: db, Root: c.TeacherSourceDir}, Indexer: indexer})
 		}
 	}
-	baseHandler = handler.WithAudit(handler.WithSameOrigin(baseHandler), accounts, logger)
+	baseHandler = handler.WithAudit(handler.WithSameOrigin(baseHandler), accounts, logger, adapter.N3Store{DB: db})
 	srv := &http.Server{Addr: c.HTTPAddr, Handler: baseHandler, ReadHeaderTimeout: 3 * time.Second, ReadTimeout: 35 * time.Second, WriteTimeout: 35 * time.Second, IdleTimeout: 30 * time.Second, MaxHeaderBytes: 8192}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()

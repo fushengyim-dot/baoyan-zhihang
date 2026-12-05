@@ -54,6 +54,22 @@ func (s AccountSessionStore) TeacherVolunteerPlans(ctx context.Context, limit in
 	}
 	return store.TeacherVolunteerPlans(ctx, limit)
 }
+func (s AccountSessionStore) RecordAudit(ctx context.Context, event repository.AuditEvent) error {
+	store, ok := s.N3Store.(repository.AuditStore)
+	if !ok {
+		return errors.New("audit store unavailable")
+	}
+	return store.RecordAudit(ctx, event)
+}
+
+func (s AccountSessionStore) TeacherAuditEvents(ctx context.Context, filter repository.AuditFilter, limit int) ([]repository.AuditEvent, error) {
+	store, ok := s.N3Store.(repository.AuditStore)
+	if !ok {
+		return nil, errors.New("audit store unavailable")
+	}
+	return store.TeacherAuditEvents(ctx, filter, limit)
+}
+
 func (s AccountSessionStore) TeacherVolunteerSnapshots(ctx context.Context, limit int) ([]repository.TeacherVolunteerSnapshot, error) {
 	store, ok := s.N3Store.(repository.TeacherVolunteerOverviewStore)
 	if !ok {

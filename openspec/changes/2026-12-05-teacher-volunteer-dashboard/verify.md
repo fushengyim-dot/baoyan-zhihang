@@ -28,3 +28,13 @@
 - 展开详情：六步时间线全部「已完成」；当前志愿「北京大学·计算机技术·已接受待录取（演练）」；历史记录三条（上海交通大学·流程已结束、北京交通大学·招生单位已拒绝、北京交通大学·流程已结束）；复试通知与待录取通知均「已确认」；最近消息含待录取发送与处理留痕。
 - 详情页无任何写操作按钮（按按钮集合断言）。
 - 截图：`/tmp/teacher-dashboard-03.png`（总览）、`/tmp/teacher-dashboard-04.png`（详情上半）、`/tmp/teacher-dashboard-02.png`（详情下半）、`/tmp/teacher-students-01.png`（学生情况页导航）。
+
+## 审计可查询（第 9 课）
+
+- 迁移 `017_audit_events` 建表并留痕；中间件 `WithAudit` 在写 stdout 的同时落库，写入失败只告警不改变响应。
+- 新增 `GET /api/v1/teacher/audit-events?limit=&actor=&result=&target=`：教师 200、学生 403、匿名 401、非法 limit 或非法 result 400，最多 200 条，默认 100 条。
+- 实机证据：学生请求教师总览被记 `denied / 403`；教师查询记 `success / 200`；筛选 `result=success` 返回 5 条。
+- 两个真实缺陷已修：① 生产 `AccountSessionStore` 未转发审计存储方法导致查询 400（补转发并加接线测试）；② 外层中间件对任何带查询串的请求直接 400，已放行审计接口并对参数单独校验。
+- 审计对象模板改为只替换不透明标识，`/api/v1/teacher/volunteer-overview`、`/api/v1/student-volunteer-system/me` 等路由名保持可读。
+- 前端 `/teacher-audit` 与 3 项测试（渲染、筛选参数、学生拒绝）。
+- 截图：`/tmp/teacher-audit-02.png`。

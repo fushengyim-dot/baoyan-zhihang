@@ -12,6 +12,7 @@ import (
 	"net/http"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -21,7 +22,7 @@ func WithN3(next http.Handler, enabled bool, n service.N3, loggers ...*slog.Logg
 		return next
 	}
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if !strings.HasPrefix(r.URL.Path, "/api/v1/") || !strings.Contains(r.URL.Path, "synthetic") && !strings.Contains(r.URL.Path, "student-profiles") && !strings.Contains(r.URL.Path, "location-reports") && !strings.Contains(r.URL.Path, "student-volunteer-plans") && !strings.Contains(r.URL.Path, "student-volunteer-system") && !strings.Contains(r.URL.Path, "volunteer-overview") && !strings.Contains(r.URL.Path, "student-interactions") && r.URL.Path != "/api/v1/account-auth-mode" {
+		if !strings.HasPrefix(r.URL.Path, "/api/v1/") || !strings.Contains(r.URL.Path, "synthetic") && !strings.Contains(r.URL.Path, "student-profiles") && !strings.Contains(r.URL.Path, "location-reports") && !strings.Contains(r.URL.Path, "student-volunteer-plans") && !strings.Contains(r.URL.Path, "student-volunteer-system") && !strings.Contains(r.URL.Path, "volunteer-overview") && !strings.Contains(r.URL.Path, "audit-events") && !strings.Contains(r.URL.Path, "student-interactions") && r.URL.Path != "/api/v1/account-auth-mode" {
 			next.ServeHTTP(w, r)
 			return
 		}
@@ -33,7 +34,7 @@ func WithN3(next http.Handler, enabled bool, n service.N3, loggers ...*slog.Logg
 				loggers[0].Info("request", "module", "http", "request_id", w.Header().Get("X-Request-ID"), "method", r.Method, "route", "n3-business", "status", record.status, "duration_ms", time.Since(started).Milliseconds())
 			}
 		}()
-		if r.URL.RawQuery != "" {
+		if r.URL.RawQuery != "" && r.URL.Path != "/api/v1/teacher/audit-events" {
 			n3JSON(w, 400, "INVALID_ARGUMENT", nil)
 			return
 		}
@@ -114,6 +115,8 @@ func WithN3(next http.Handler, enabled bool, n service.N3, loggers ...*slog.Logg
 		case r.URL.Path == "/api/v1/teacher/volunteer-overview":
 			allowed = []string{http.MethodGet}
 		case strings.HasPrefix(r.URL.Path, "/api/v1/teacher/volunteer-overview/"):
+			allowed = []string{http.MethodGet}
+		case r.URL.Path == "/api/v1/teacher/audit-events":
 			allowed = []string{http.MethodGet}
 		case strings.HasPrefix(r.URL.Path, "/api/v1/teacher/location-reports/"):
 			allowed = []string{http.MethodGet}
@@ -412,6 +415,34 @@ func WithN3(next http.Handler, enabled bool, n service.N3, loggers ...*slog.Logg
 			} else {
 				n3JSON(w, 200, "OK", row)
 			}
+		case r.URL.Path == "/api/v1/teacher/audit-events" && r.Method == http.MethodGet:
+			if role != "teacher" {
+				n3JSON(w, 403, "FORBIDDEN", nil)
+				return
+			}
+			limit := 100
+			if raw := r.URL.Query().Get("limit"); raw != "" {
+				parsed, convErr := strconv.Atoi(raw)
+				if convErr != nil {
+					n3JSON(w, 400, "INVALID_ARGUMENT", nil)
+					return
+				}
+				limit = parsed
+			}
+			rows, err := n.TeacherAuditEvents(r.Context(), repository.AuditFilter{
+				Actor:  r.URL.Query().Get("actor"),
+				Result: r.URL.Query().Get("result"),
+				Target: r.URL.Query().Get("target"),
+			}, limit)
+			if errors.Is(err, service.ErrAuditInvalidFilter) {
+				n3JSON(w, 400, "INVALID_ARGUMENT", nil)
+				return
+			}
+			if err != nil {
+				n3JSON(w, 503, "DEPENDENCY_UNAVAILABLE", nil)
+				return
+			}
+			n3JSON(w, 200, "OK", map[string]any{"events": rows, "limit": limit})
 		case strings.HasPrefix(r.URL.Path, "/api/v1/teacher/location-reports/") && r.Method == http.MethodGet:
 			if role != "teacher" {
 				n3JSON(w, 403, "FORBIDDEN", nil)

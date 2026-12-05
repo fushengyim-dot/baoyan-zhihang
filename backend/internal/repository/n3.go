@@ -52,6 +52,36 @@ type StudentInteractionStore interface {
 	RecordInformationSearch(context.Context, string, string, string, int) error
 }
 
+// AuditEvent is one persisted audit line: who did what, to which target, with
+// what result. It never carries request bodies, passwords or session tokens.
+type AuditEvent struct {
+	ID         string
+	RequestID  string
+	Actor      string
+	ActorRole  string
+	Action     string
+	Target     string
+	Result     string
+	Status     int
+	Skill      string
+	Tokens     string
+	DurationMS int64
+	CreatedAt  time.Time
+}
+
+// AuditFilter narrows the teacher audit query. Empty fields mean "no filter".
+type AuditFilter struct {
+	Actor  string
+	Result string
+	Target string
+}
+
+// AuditStore persists audit lines and reads them back for the teacher console.
+type AuditStore interface {
+	RecordAudit(context.Context, AuditEvent) error
+	TeacherAuditEvents(context.Context, AuditFilter, int) ([]AuditEvent, error)
+}
+
 // TeacherVolunteerSnapshot is a teacher-only read of one student's latest
 // volunteer simulation document. It never carries credentials.
 type TeacherVolunteerSnapshot struct {
