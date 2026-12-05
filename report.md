@@ -69,7 +69,22 @@
 | 7 | 人工确认（用户看截图） | 学生端「项目与导师」页签是否该存在 | 对照第 0 步范围：学生端不该有导师目录 | 确认应删 → 删 `PublicInformation.mjs` 的 `catalog` 模式与对应旧断言（旧测试固化了错误行为） |
 | 9 | 脚本 `scripts/test_check_flow.py`、`scripts/check_flow.py` | 流程四件套、tasks 勾选、reports 引用是否齐全 | 缺件 fixture 在 strict 退出 1、observe 退出 0；齐全 fixture 无问题；`archive/` 不扫描 | 通过（3 用例 OK）；首跑红灯为 `ModuleNotFoundError`，记录：[`red-07.md`](https://github.com/fushengyim-dot/baoyan-zhihang/blob/master/reports/red-07.md) |
 
-七条里六条由机器发现（脚本、CI、扫描器），人工只确认第 7 条这种“机器给不出判据”的需求意图，且确认后立刻写成规约与用例。
+| 10 | 脚本 `go test ./internal/handler/ -run TestTeacherAuditEventsRoleBoundary` | 新增审计查询接口的三种身份：教师、学生、匿名 | 教师 200；学生 403 `FORBIDDEN`；匿名 401 `UNAUTHORIZED`，且三者都不返回记录 | **红：真实进程里学生拿到 400 而不是 403** — 生产把适配器包了一层 `AccountSessionStore`，审计方法没转发，参数校验先于鉴权失败 → 补 `RecordAudit`/`TeacherAuditEvents` 转发后转绿，用例常驻 |
+| 11 | 真实进程 curl（教师 `demo02`） | `GET /api/v1/teacher/audit-events?limit=3`、`?limit=abc`、`?limit=999` | 合法筛选 200 且 `limit` 生效；非法参数 400 `INVALID_ARGUMENT`，`limit` 上限 200 | **红：任何带查询串的请求一律 400**，合法的 `?limit=3` 也进不来（N3 外层中间件把查询串当非法）→ 改为只对 `audit-events` 放行查询串、在该分支单独校验，转绿 |
+| 12 | 脚本 `go test ./internal/handler/ -run TestRouteTemplateKeepsReadableRouteNames` + 查库核对 | 审计表 `target` 字段记的路由模板 | `volunteer-overview` 这类带连字符的路由名必须是字面量；只有 32 位十六进制、`acct-` 前缀、≥20 位无连字符的不透明串才替换成 `{id}` | **红：审计表里出现 `/api/v1/{id}`**，把可读路由名当成 ID 吞了 → 改判定规则后新记录记为 `/api/v1/teacher/audit-events`；旧行作为历史数据保留不改写 |
+
+十二条里十一条由机器发现（脚本、CI、扫描器、真实进程 curl、查库核对），人工只确认第 7 条这种“机器给不出判据”的需求意图，且确认后立刻写成规约与用例。
+
+### 3.1 这一轮补上的一格：审计不是只打日志
+
+第 9 课要求「形成可查询的审计记录」。改动前 `WithAudit` 只往 stdout 打一行 `msg=audit`，日志随容器生命周期消失，也没有任何查询入口——这在答辩时等于「有记录但拿不出来」。这一轮把它补成可查的：
+
+- **落库**：新增迁移 `017_audit_events`，表 `audit_events` 记 `request_id / actor / actor_role / action / target / result / status / skill / tokens / duration_ms / created_at`，在 `created_at`、`actor`、`result` 上建索引。`WithAudit` 保留原有 stdout 单行，再写库；写库失败只 `logger.Warn`，不改响应状态——审计不能变成业务可用性的单点。
+- **查询**：`GET /api/v1/teacher/audit-events`，支持 `actor` / `result` / `target` 筛选，`limit` 默认 100、上限 200；配 `/teacher-audit` 页面，空态与无权限态分开处理。
+- **权限边界**：教师 200；学生 403 并记一条 `denied`；匿名 401 同样落库。被拒绝的请求不是「没记录」，而是带着 401/403 状态码留痕。
+- **实测数字**：截至答辩前，表内 25 行，其中 `denied` 3 行（401 一条、403 两条）、`rejected` 3 行（非法参数），教师成功查询 13 行。原始输出见 [`reports/audit-evidence.md`](https://github.com/fushengyim-dot/baoyan-zhihang/blob/master/reports/audit-evidence.md)，含单测输出、四条身份 curl、落库 SQL 与最近 5 行明细；命令可原样复跑。
+
+这一格的价值不在「加了张表」，而在**它自己抓出了三个只有真跑才暴露的缺陷**（第 10–12 行）：包装层漏转发、中间件误杀查询串、路由模板吞掉可读路径。三条都不是新写代码写错的，是旧代码在新增入口后才显形。
 
 ## 4 高风险三查（25 分）
 
@@ -113,7 +128,7 @@
 | 6 | MCP 工具服务与真实 E2E | [`docs/reviews/review-20261124-lesson6-mcp.md`](https://github.com/fushengyim-dot/baoyan-zhihang/blob/master/docs/reviews/review-20261124-lesson6-mcp.md) |
 | 7 | 五类规范、六类规则、治理变更 | [`docs/lesson-07/README.md`](https://github.com/fushengyim-dot/baoyan-zhihang/blob/master/docs/lesson-07/README.md)、`openspec/` |
 | 8 | 预置身份、七项安全预检 | [`reports/security-precheck.md`](https://github.com/fushengyim-dot/baoyan-zhihang/blob/master/reports/security-precheck.md)、`risk-authz.md`、`review-01.md` |
-| 9 | SEC-02/07 修复、CSRF、注入反例 | [`reports/security-fix-log.md`](https://github.com/fushengyim-dot/baoyan-zhihang/blob/master/reports/security-fix-log.md)、`sec08-experiment.md`、`gate-red-green.md` |
+| 9 | SEC-02/07 修复、CSRF、注入反例、可查询审计 | [`reports/security-fix-log.md`](https://github.com/fushengyim-dot/baoyan-zhihang/blob/master/reports/security-fix-log.md)、`sec08-experiment.md`、`gate-red-green.md`、[`reports/audit-evidence.md`](https://github.com/fushengyim-dot/baoyan-zhihang/blob/master/reports/audit-evidence.md) |
 | 10 | CI、容器、面板、告警、压测 | [`reports/bench.md`](https://github.com/fushengyim-dot/baoyan-zhihang/blob/master/reports/bench.md)、`dashboard.html`、`alert-rule.md`、`review-02/03.md` |
 
 第 10 课遗留的两条限制仍然成立，如实记录：本机无 Docker 权限，容器相关检查只能在 CI 里跑；压测数据来自本机自建服务，不是 CI 环境。
