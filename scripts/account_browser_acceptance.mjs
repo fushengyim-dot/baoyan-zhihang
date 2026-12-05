@@ -166,6 +166,21 @@ async function pressKey(key, code, windowsVirtualKeyCode, modifiers = 0) {
   await command("Input.dispatchKeyEvent", { type: "keyUp", key, code, windowsVirtualKeyCode, nativeVirtualKeyCode, modifiers });
 }
 
+async function waitForPath(pathname, timeout = 20000) {
+  const deadline = Date.now() + timeout;
+  while (Date.now() < deadline) {
+    if ((await evaluate("location.pathname")) === pathname) return;
+    await sleep(200);
+  }
+  throw new Error("Browser did not reach " + pathname + "; visible=" + (await evaluate("document.body?.innerText || ''")).replace(/\s+/g, " ").slice(0, 200));
+}
+
+async function clickButtonLabel(label) {
+  const clicked = await evaluate(`(() => { const el=Array.from(document.querySelectorAll('button')).find(x=>x.innerText.trim()===${JSON.stringify(label)}); if(!el) return false; el.click(); return true; })()`);
+  assert.equal(clicked, true, "expected login action is clickable: " + label);
+  await sleep(150);
+}
+
 async function pressEnterOnButton(label) {
   const focused = await evaluate(`(() => { const el=Array.from(document.querySelectorAll('button')).find(x=>x.innerText.trim()===${JSON.stringify(label)}); if(!el) return false; el.focus(); return document.activeElement===el; })()`);
   assert.equal(focused, true, "expected account action is keyboard focusable: " + label);
@@ -192,28 +207,25 @@ try {
   await command("Runtime.enable");
   await command("Network.enable");
   await command("Emulation.setDeviceMetricsOverride", { width: 375, height: 812, deviceScaleFactor: 1, mobile: false });
-  await command("Page.navigate", { url: new URL("/positioning", baseURL).toString() });
-  await waitForText("账号登录");
+  await command("Page.navigate", { url: new URL("/login", baseURL).toString() });
+  await waitForText("学生和教师用同一个入口");
   let width = await evaluate("({view:innerWidth,doc:document.documentElement.scrollWidth,body:document.body.scrollWidth})");
   assert.equal(width.view, 375);
   assert.ok(width.doc <= width.view && width.body <= width.view, "account page overflows at 375px");
 
-  const registerType = await evaluate("Array.from(document.querySelectorAll('button')).find(x=>x.innerText.trim()==='注册学生账号')?.type");
-  assert.equal(registerType, "button", "registration must not submit the login form");
+  await clickButtonLabel("去注册");
+  await waitForText("本页只开放学生注册");
   await typeInto('input[autocomplete="username"]', username);
-  await typeInto('input[autocomplete="current-password"]', password);
-  await pressKey("Tab", "Tab", 9);
-  assert.equal(await evaluate("document.activeElement?.innerText?.trim() || ''"), "登录");
-  await pressKey("Tab", "Tab", 9);
-  assert.equal(await evaluate("document.activeElement?.innerText?.trim() || ''"), "注册学生账号");
+  await typeInto('input[autocomplete="new-password"]', password);
   await pressKey("Enter", "Enter", 13);
-  await waitForText("如果账号名可用，注册已完成");
+  await waitForText("注册请求已提交");
   assert.ok(hasRequest("POST", "accounts"), "registration API request was not sent");
   assert.equal(requests.filter(item => item.method === "POST" && item.route === "sessions").length, 0, "registration auto-logged in");
-  assert.ok((await evaluate("document.body.innerText")).includes("账号登录"), "registration should leave the user signed out");
+  assert.ok((await evaluate("document.body.innerText")).includes("学生和教师用同一个入口"), "registration should leave the user signed out");
 
-  await typeInto('input[autocomplete="current-password"]', password);
-  await pressEnterOnButton("注册学生账号");
+  await clickButtonLabel("去注册");
+  await typeInto('input[autocomplete="new-password"]', password);
+  await pressEnterOnButton("注册");
   await waitForNetwork(() => responses.filter(item => item.status === 200 && item.route === "accounts").length === 2, "duplicate registration response");
   assert.equal(requests.filter(item => item.method === "POST" && item.route === "accounts").length, 2, "repeat registration did not reach the generic registration path");
   assert.equal(requests.filter(item => item.method === "POST" && item.route === "sessions").length, 0, "repeat registration auto-logged in");
@@ -221,7 +233,7 @@ try {
   await typeInto('input[autocomplete="username"]', username);
   await typeInto('input[autocomplete="current-password"]', "wrong-synthetic-password-123");
   await pressKey("Enter", "Enter", 13);
-  await waitForText("登录失败，请检查账号或密码");
+  await waitForText("账号或密码不正确");
   assert.ok(hasResponse(401, "sessions"), "wrong password did not receive the expected unauthorized response");
 
   await typeInto('input[autocomplete="username"]', username);
@@ -230,7 +242,7 @@ try {
   let apiStopped = true;
   try {
     await pressKey("Enter", "Enter", 13);
-    await waitForText("服务暂不可用，请稍后重试");
+    await waitForText("登录服务暂不可用，请稍后重试");
   } finally {
     if (apiStopped) {
       compose("start", "api");
@@ -242,8 +254,10 @@ try {
   await typeInto('input[autocomplete="username"]', username);
   await typeInto('input[autocomplete="current-password"]', password);
   await pressKey("Enter", "Enter", 13);
-  await waitForText("当前账号：" + username);
+  await waitForPath("/information");
   assert.ok(hasResponse(200, "sessions"), "valid credentials did not sign in");
+  await command("Page.navigate", { url: new URL("/positioning", baseURL).toString() });
+  await waitForText("当前账号：" + username);
 
   // 新注册账号的档案表单是空的；真实用户必须先填必填项，脚本按同样路径填写。
   // 六段向导一次只显示一段：按真实用户路径填完本段、点「保存本段」再进下一段。
@@ -268,18 +282,22 @@ try {
   assert.ok(hasRequest("PUT", "accounts/me/password"), "password change API request was not sent");
   assert.ok(hasResponse(200, "accounts/me/password"), "password change was not accepted");
 
+  await waitForPath("/login");
   await typeInto('input[autocomplete="username"]', username);
   await typeInto('input[autocomplete="current-password"]', password);
   await pressKey("Enter", "Enter", 13);
-  await waitForText("登录失败，请检查账号或密码");
+  await waitForText("账号或密码不正确");
   assert.ok(hasResponse(401, "sessions"), "old password remained usable after password change");
 
   await typeInto('input[autocomplete="username"]', username);
   await typeInto('input[autocomplete="current-password"]', newPassword);
   await pressKey("Enter", "Enter", 13);
+  await waitForPath("/information");
+  await command("Page.navigate", { url: new URL("/positioning", baseURL).toString() });
   await waitForText("当前账号：" + username);
   await pressEnterOnButton("退出登录");
-  await waitForText("已退出登录");
+  await waitForPath("/login");
+  await waitForText("学生和教师用同一个入口");
   assert.ok(hasRequest("DELETE", "sessions/current"), "logout API request was not sent");
   assert.ok(!(await evaluate("document.body.innerText")).includes("当前账号：" + username), "logout left the account visible");
 
