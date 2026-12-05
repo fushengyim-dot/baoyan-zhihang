@@ -117,7 +117,7 @@
 | 面 | 已核事实 | 取法 |
 | --- | --- | --- |
 | 公网入口 | `https://118.178.176.32.sslip.io/`；80 端口只留 ACME 校验并 301 跳 443 | 服务器内 `openssl s_client` + 公网 `fetch /health` 均 200 |
-| 证书 | Let's Encrypt，`CN=118.178.176.32.sslip.io`，签发 2026-12-05，到期 2027-03-05；`certbot.timer` 每日检查续期 | `openssl x509 -noout -subject -issuer -dates` |
+| 证书 | Let's Encrypt，`CN=118.178.176.32.sslip.io`，签发 2026-12-05，到期 2027-03-05；`certbot.timer` 每日检查续期，`certbot renew --dry-run` 模拟续期成功 | `openssl x509 -noout -subject -issuer -dates`、`certbot renew --dry-run` |
 | 网络 | 安全组入方向 6 条：SSH 22 / RDP 3389 / ICMP / 8080 + 新增 HTTP 80、HTTPS 443，源均 `0.0.0.0/0` | 控制台规则列表 + 公网实连 |
 | 进程与端口 | nginx 1.18.0 听 80/443/8080；`api` 只听 `127.0.0.1:18090`；mysql `127.0.0.1:3306`；qdrant `0.0.0.0:6333` | `ss -lntp` |
 | 安全响应头 | `Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; frame-ancestors 'none'`、`X-Content-Type-Options: nosniff`、`Referrer-Policy: no-referrer` | `curl -sI` |
