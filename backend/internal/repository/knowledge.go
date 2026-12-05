@@ -20,17 +20,17 @@ type KnowledgeDocument struct {
 // KnowledgeChunk is one retrievable slice. Its source offsets point back into
 // KnowledgeDocument.Text so a hit can always be traced to the reviewed原文.
 type KnowledgeChunk struct {
-	ChunkID       string
-	DocumentID    string
-	Revision      int
-	Sequence      int
-	Title         string
-	HeadingPath   string
-	Text          string
-	StartChar     int
-	EndChar       int
-	IndexStatus   string
-	EmbeddingMode string
+	ChunkID       string `json:"chunk_id"`
+	DocumentID    string `json:"document_id"`
+	Revision      int    `json:"revision"`
+	Sequence      int    `json:"sequence"`
+	Title         string `json:"document_title"`
+	HeadingPath   string `json:"heading_path"`
+	Text          string `json:"body"`
+	StartChar     int    `json:"start_char"`
+	EndChar       int    `json:"end_char"`
+	IndexStatus   string `json:"index_status"`
+	EmbeddingMode string `json:"embedding_mode"`
 }
 
 type KnowledgeHit struct {
