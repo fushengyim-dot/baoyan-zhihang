@@ -110,8 +110,9 @@ export function LoginPage() {
     return h('main', { className: 'login-page' }, h('p', { className: 'login-wait', role: 'status' }, '正在检查登录状态…'));
   }
 
-  const landing = safeNext(next, 'student') ?? next;
-  const landingHint = landing && landing !== '/'
+  // 回跳只在同一个工作区内生效：教师不会被送回学生页，学生也不会被送回教师页。
+  const landing = next && next.startsWith('/teacher') ? next : '';
+  const landingHint = landing
     ? `登录后回到 ${landing}`
     : '学生进入信息检索，教师进入数据后台';
 

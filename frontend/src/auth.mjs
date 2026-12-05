@@ -10,13 +10,16 @@ export function roleHome(role) {
   return role === 'teacher' ? TEACHER_HOME : STUDENT_HOME;
 }
 
-// Only same-site absolute paths are honoured, and a student is never sent back
-// to a teacher page just because that was the page they came from.
+// Only same-site absolute paths are honoured, and the two workspaces never
+// cross: a student is not sent back into the teacher area, and a teacher is not
+// dropped into a student page just because that was the last page open (for
+// example right after signing out of the student workspace).
 export function safeNext(next, role) {
   if (typeof next !== 'string') return null;
   if (!next.startsWith('/') || next.startsWith('//') || next.startsWith('/login')) return null;
-  if (role !== 'teacher' && next.startsWith('/teacher')) return null;
-  return next;
+  const teacherPath = next.startsWith('/teacher');
+  if (role === 'teacher') return teacherPath ? next : null;
+  return teacherPath ? null : next;
 }
 
 function currentPath() {
