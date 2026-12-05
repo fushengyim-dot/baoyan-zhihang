@@ -140,8 +140,14 @@ async function typeInto(selector, value) {
 }
 
 async function typeByLabel(label, value) {
-  const found = await evaluate(`(() => { const el=Array.from(document.querySelectorAll('label')).find(x=>x.textContent.trim().startsWith(${JSON.stringify(label)}))?.querySelector('input'); if(!el) return false; el.focus(); return document.activeElement===el; })()`);
-  assert.equal(found, true, "expected labeled account input is available");
+  let found = false;
+  const deadline = Date.now() + 15000;
+  while (Date.now() < deadline) {
+    found = await evaluate(`(() => { const el=Array.from(document.querySelectorAll('label')).find(x=>x.textContent.trim().startsWith(${JSON.stringify(label)}))?.querySelector('input'); if(!el) return false; el.focus(); return document.activeElement===el; })()`);
+    if (found) break;
+    await sleep(200);
+  }
+  assert.equal(found, true, "expected labeled account input is available: " + label);
   await pressKey("a", "KeyA", 65, 2);
   await pressKey("Backspace", "Backspace", 8);
   await command("Input.insertText", { text: value });
