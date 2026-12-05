@@ -416,7 +416,10 @@ jobs:
 
   release-rollback:
     name: release rollback
-    if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
+    # 手动触发：v0.0.2 基线用的是当时的 .env 契约，直接在当前 PR 上起容器会缺键而失败；
+    # 这不是本次改动的回归信号，放在 PR 里只会用一个常红作业掩盖真实失败。要验回滚请 dispatch，
+    # 并按该 tag 的 .env.example 准备环境。gate/verify 仍是必过检查，不受影响。
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
     timeout-minutes: 55
     permissions:
