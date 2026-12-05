@@ -3,6 +3,7 @@
 - 项目：保研智航——面向准备推免的本科生，提供院校与项目信息检索、背景定位、推免志愿模拟；学生端只给学生功能，教师工具只对教师开放，院校信息必须带来源
 - 成员与分工：个人独立完成（组内 13 人，本人一人成组）。后端与鉴权在 `backend/`，前端五页在 `frontend/src/`，规约在 `openspec/`，验证记录在 `reports/`
 - 仓库地址：<https://github.com/fushengyim-dot/baoyan-zhihang>（public，默认分支 `master`）
+- 在线演示地址（公网，已配 HTTPS）：<https://118.178.176.32.sslip.io/>（旧入口 `http://118.178.176.32:8080/` 保留兼容）
 - 演示视频下载地址：待录制，上传后回填（见第 5 节状态说明）
 - 使用的 Harness：豆包（网页版 Agent 模式）
 - 支撑记录目录：[`reports/`](https://github.com/fushengyim-dot/baoyan-zhihang/tree/master/reports)（评审、三查、门禁、压测记录）
@@ -108,6 +109,30 @@
 - **有据豁免**：[`.trivyignore.yaml`](https://github.com/fushengyim-dot/baoyan-zhihang/blob/master/.trivyignore.yaml) 仅 2 条 `libssl3t64`，写明 `fix_deferred`、影响面（只用于出站 TLS、6333/6334 不对外）与到期日 2026-12-31；其余镜像零豁免
 - **已知限制**：归档快照数据源尚未接入，院校条目只展示官方栏目链接，不提供历史快照；院校列表"N 个院系"按三级目录的学院计数（`college_count`），无目录时回退名称数组长度。
 - **演示录屏**：待录制。计划顺序：跑 `make check` 看全绿 → 学生端三页 → 教师端两入口 → 学生直调接口被 403。上传后把网盘地址回填到报告开头
+
+### 5.1 公网演示环境（第二轮整改后已上 HTTPS）
+
+演示不用本机，直接跑在一台阿里云 ECS 上（cn-hangzhou，2 vCPU / 4 GiB / 40 GiB，Ubuntu 22.04）。部署形态是「沙箱编译 + 传二进制 + systemd 托管 + nginx 反代」：4 GiB 机器装不下完整工具链，所以 Go 侧用 `CGO_ENABLED=0` 交叉编译出静态二进制，前端只传 `dist`，数据库与向量库用系统包就地跑。
+
+| 面 | 已核事实 | 取法 |
+| --- | --- | --- |
+| 公网入口 | `https://118.178.176.32.sslip.io/`；80 端口只留 ACME 校验并 301 跳 443 | 服务器内 `openssl s_client` + 公网 `fetch /health` 均 200 |
+| 证书 | Let's Encrypt，`CN=118.178.176.32.sslip.io`，签发 2026-12-05，到期 2027-03-05；`certbot.timer` 每日检查续期 | `openssl x509 -noout -subject -issuer -dates` |
+| 网络 | 安全组入方向 6 条：SSH 22 / RDP 3389 / ICMP / 8080 + 新增 HTTP 80、HTTPS 443，源均 `0.0.0.0/0` | 控制台规则列表 + 公网实连 |
+| 进程与端口 | nginx 1.18.0 听 80/443/8080；`api` 只听 `127.0.0.1:18090`；mysql `127.0.0.1:3306`；qdrant `0.0.0.0:6333` | `ss -lntp` |
+| 安全响应头 | `Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; frame-ancestors 'none'`、`X-Content-Type-Options: nosniff`、`Referrer-Policy: no-referrer` | `curl -sI` |
+| 健康检查 | `{"code":"OK","message":"服务正常","data":{"dependencies":{"mysql":"up","qdrant":"up"}}}` | 公网 GET `/health` |
+| 教师端 | HTTPS 下六个页签全部可渲染，页内直接登录态通过（`demo02`），资料页上传/提取/发布链路可用 | 浏览器实测 + 截图 |
+| 学生对话 | HTTPS 下登录 200 → 建会话 → `POST /messages` 走 SSE，首帧 `meta` 即带 `citations`（命中 37 人案例汇编 `80c3890f…`），随后流式 `delta` | `curl -N` 抓流 |
+| 资源占用 | 同一台机器上：nginx 5.6 MB、api 85 MB、mysql 183 MB、qdrant 27 MB；整机 used 511 MB / 3623 MB | `systemctl show -p MemoryCurrent` |
+
+同一台机器的 cgroup 内存都在几十到一两百 MB 量级，说明「先编译再传产物」这条路在这个规格上是站得住的；反过来说，若在 4 GiB 机上直接 `go build`，编译期就会把内存吃满。
+
+三条仍然成立、必须写清的限制：
+
+- **域名不是买的**：用 `sslip.io` 的免费泛解析把 `118.178.176.32` 映射成一个可签发证书的主机名，属于演示用地址，随时可能被解析策略影响；正式交付应换成自有域名。证书 90 天自动续期，续期依赖 80 端口的 ACME 路径保持可达。
+- **8080 明文站点没有关**：旧的 `http://118.178.176.32:8080/` 仍在服务，用于兼容早前发出去的链接；是否统一 301 到 HTTPS 尚未定，暂按「双入口」记录，不宣称"已强制 HTTPS"。
+- **qdrant 有历史重启**：`NRestarts=9`，发生在试运行调参阶段，当前进程稳定、依赖探针持续 `up`；由于不是本机 Docker 环境，这一项按观察项留底，不给"零故障"的结论。
 
 ## 6 复盘（不计分，必写）
 
