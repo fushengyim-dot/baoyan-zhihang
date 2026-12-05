@@ -13,7 +13,9 @@
 | 学生 A1 | `student_a1` | 班级 A | 可登录 |
 | 学生 B1 | `student_b1` | 班级 B | 可登录 |
 
-四个账号均为 `synthetic_accounts` + `account_credentials`（argon2id），密码 `ClassDemo#2026!`（仅本地演示，不写入仓库）。
+四个账号均为 `synthetic_accounts` + `account_credentials`（argon2id）。口令不写在这里：存放在本机 `.env` 的 `DEMO_PASSWORD`，`scripts/verify_cloud.sh` 与 `k6/chat_load.js` 都从环境变量读取，仓库与前端产物中不出现明文。
+
+**历史残留说明（如实记录）**：这三个文件在早期版本里曾写入该合成口令，`make check-security` 只比对 `.env` 里的真实配置值，未覆盖这种固定口令模式，所以当时是绿的。现已从工作树移除并改为注入；提交历史中的旧值未重写（重写会打乱 PR 与 11 课证据链），该口令只对应本地合成种子账号，不涉及任何外部服务凭证。处置口径已并入 `security-fix-log.md`。
 **重要缺口**：账号表没有班级字段，`knowledge_chunks.owner_scope` 目前只有「平台」与「账号 id」两种，因此“班级”只是账号命名约定，系统并不按班级隔离——这是 SEC-02 判红的根因。
 
 ## 二、接口清单
