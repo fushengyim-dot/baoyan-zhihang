@@ -1,6 +1,7 @@
 import React,{useEffect,useRef,useState} from 'react';
 import {TeacherNav} from './TeacherNav.mjs';
-import {TeacherLogin} from './TeacherLogin.mjs';
+import {LoginRequired} from './TeacherLogin.mjs';
+import {goHome} from './auth.mjs';
 import {scenarioTime} from './scenarioTime.mjs';
 
 const h=React.createElement;
@@ -82,7 +83,7 @@ export function TeacherVolunteerPlans(){
     const mode=await read('/api/v1/account-auth-mode');
     if(!mounted||version!==session.current)return;
     if(mode.mode==='account'){
-     try{const actor=await read('/api/v1/accounts/me');if(!mounted||version!==session.current)return;if(actor.role!=='teacher'){setState(actor.role==='student'?'forbidden':'login');return;}}
+     try{const actor=await read('/api/v1/accounts/me');if(!mounted||version!==session.current)return;if(actor.role!=='teacher'){setState('login');goHome(actor.role);return;}}
      catch(err){if(!mounted||version!==session.current)return;if(err.status===401){setState('login');return;}throw err;}
     }
     if(mode.mode!=='account'&&mode.mode!=='synthetic')throw new Error('invalid authentication mode');
@@ -106,7 +107,7 @@ export function TeacherVolunteerPlans(){
 
  let body;
  if(state==='loading')body=h('p',{role:'status'},'正在读取学生方案、档案和操作记录…');
- else if(state==='login')body=h(TeacherLogin,{onSuccess:refresh,note:'学生情况仅对教师账号开放。'});
+ else if(state==='login')body=h(LoginRequired,{note:'学生情况仅对教师账号开放。'});
  else if(state==='forbidden')body=h('p',{role:'alert'},'当前账号无权查看学生方案、档案和操作记录。');
  else if(state==='error')body=h('p',{role:'alert'},'学生方案、档案或操作记录读取失败，请稍后重试。');
  else body=h(React.Fragment,null,

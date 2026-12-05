@@ -75,7 +75,7 @@ test('教师看到汇总计数与学生列表，且不出现任何凭据字段',
 test('学生账号访问数据后台被拒绝且看不到其他学生数据',async()=>{
  const view=await render({role:'student'});
  const body=text(view);
- assert.match(body,/仅对教师开放/);
+ assert.match(body,/正在前往登录/);
  assert.doesNotMatch(body,/demo01/);
  assert.doesNotMatch(body,/北京大学/);
  await act(async()=>view.unmount());

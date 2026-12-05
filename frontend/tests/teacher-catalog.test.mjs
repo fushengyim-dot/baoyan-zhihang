@@ -27,6 +27,6 @@ test('teacher catalog creates a draft and publishes with an explicit action',asy
 });
 test('student identity cannot load teacher catalog controls',async()=>{
  let catalogCalls=0;globalThis.fetch=async path=>{if(path==='/api/v1/accounts/me')return response({username:'student',role:'student'});catalogCalls++;return response([])};
- let view;await act(async()=>{view=TestRenderer.create(React.createElement(TeacherCatalog));await tick()});assert.match(JSON.stringify(view.toJSON()),/仅限教师/);assert.equal(catalogCalls,0);await act(async()=>view.unmount());
+ let view;await act(async()=>{view=TestRenderer.create(React.createElement(TeacherCatalog));await tick()});assert.match(JSON.stringify(view.toJSON()),/正在前往登录/);assert.equal(catalogCalls,0);await act(async()=>view.unmount());
 });
 after(()=>{delete globalThis.fetch});

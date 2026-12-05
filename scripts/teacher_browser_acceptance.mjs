@@ -241,13 +241,13 @@ try {
   const version = await versionResponse.json();
   console.log("Browser: " + version.Browser);
 
-  await navigate("/positioning");
+  await navigate("/login");
   await waitUntil(async () => {
     const text = await evaluate("document.body?.innerText || ''");
-    return text.includes("账号登录") || text.includes("登录服务暂不可用");
-  }, "account login form or explicit auth error");
+    return text.includes("学生和教师用同一个入口") || text.includes("登录服务暂不可用");
+  }, "shared login card or explicit auth error");
   const loginPage = await evaluate("document.body?.innerText || ''");
-  assert.ok(loginPage.includes("账号登录"), "account login page must be available: " + loginPage.replace(/\s+/g, " ").slice(0, 300));
+  assert.ok(loginPage.includes("学生和教师用同一个入口"), "shared login page must be available: " + loginPage.replace(/\s+/g, " ").slice(0, 300));
   await fillByKeyboard('input[autocomplete="username"]', username);
   await fillByKeyboard('input[autocomplete="current-password"]', password);
   const inputLengths = await evaluate("({username:document.querySelector('input[autocomplete=\\\"username\\\"]')?.value.length || 0,password:document.querySelector('input[autocomplete=\\\"current-password\\\"]')?.value.length || 0})");
@@ -255,13 +255,10 @@ try {
   assert.ok(inputLengths.password >= 15, "keyboard entry should reach the password field");
   await activateByTab('input[autocomplete="current-password"]', 'form button[type="submit"]');
   try {
-    await waitUntil(async () => {
-      const text = await evaluate("document.body?.innerText || ''");
-      return text.includes("当前账号：" + username + "（教师）") || text.includes("登录失败") || text.includes("服务暂不可用");
-    }, "teacher login result", 30000);
+    await waitUntil(async () => await evaluate("location.pathname") === "/teacher-dashboard", "teacher landing page", 30000);
   } catch {}
-  const loginResult = await evaluate("document.body?.innerText || ''");
-  assert.ok(loginResult.includes("当前账号：" + username + "（教师）"), "teacher login failed: " + loginResult.replace(/\s+/g, " ").slice(0, 400) + "; API statuses=" + networkStatuses.join(","));
+  const landedPath = await evaluate("location.pathname");
+  assert.equal(landedPath, "/teacher-dashboard", "teacher login failed: " + String(await evaluate("document.body?.innerText || ''")).replace(/\s+/g, " ").slice(0, 400) + "; API statuses=" + networkStatuses.join(","));
   await assertNarrowViewport();
   console.log("PASS: teacher login by keyboard and 375px layout");
 

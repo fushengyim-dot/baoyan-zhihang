@@ -1,6 +1,7 @@
 import React,{useEffect,useState} from 'react';
 import {TeacherNav} from './TeacherNav.mjs';
-import {TeacherLogin} from './TeacherLogin.mjs';
+import {LoginRequired} from './TeacherLogin.mjs';
+import {goHome} from './auth.mjs';
 import {scenarioTime} from './scenarioTime.mjs';
 
 const h=React.createElement;
@@ -31,7 +32,7 @@ export function TeacherAudit(){
     if(mode.mode!=='account'&&mode.mode!=='synthetic')throw new Error('invalid authentication mode');
     let me;
     try{me=await read('/api/v1/accounts/me');}catch(err){if(mounted)setState(err.status===401?'login':'error');return;}
-    if(me.role!=='teacher'){if(mounted)setState('forbidden');return;}
+    if(me.role!=='teacher'){if(mounted)setState('login');goHome(me.role);return;}
     const query=new URLSearchParams({limit:'100'});
     if(actor.trim())query.set('actor',actor.trim());
     if(result)query.set('result',result);
@@ -73,7 +74,7 @@ export function TeacherAudit(){
   form,
   h('p',{className:'meta'},'最多显示最近 100 条；时间按演练情境时间显示。审计写入失败只记服务日志，不影响业务响应。'),
   state==='loading'&&h('p',{role:'status'},'正在读取审计记录…'),
-  state==='login'&&h(TeacherLogin,{onSuccess:()=>setReloadKey(key=>key+1),note:'审计记录仅对教师账号开放。'}),
+  state==='login'&&h(LoginRequired,{note:'审计记录仅对教师账号开放。'}),
   state==='forbidden'&&h('p',{role:'alert'},'当前账号无权查看审计记录。'),
   state==='error'&&h('p',{role:'alert'},'审计记录读取失败，请稍后重试。'),
   state==='empty'&&h('p',null,'当前筛选条件下没有审计记录。'),

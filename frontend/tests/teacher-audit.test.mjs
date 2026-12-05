@@ -71,6 +71,6 @@ test('student cannot read audit events',async()=>{
  };
  let view;
  await act(async()=>{view=TestRenderer.create(React.createElement(TeacherAudit));await tick()});
- assert.match(JSON.stringify(view.toJSON()),/当前账号无权查看审计记录/);
+ assert.match(JSON.stringify(view.toJSON()),/正在前往登录/);
  await act(async()=>view.unmount());
 });

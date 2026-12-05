@@ -16,7 +16,7 @@ const items = [
 ];
 
 test('知识库页区分未登录、学生与教师三种身份', async () => {
-  const cases = [[null, 401, '教师登录'], [{ username: 's', role: 'student' }, 200, '仅限教师使用']];
+  const cases = [[null, 401, '正在前往登录'], [{ username: 's', role: 'student' }, 200, '正在前往登录']];
   for (const [data, status, expected] of cases) {
     globalThis.fetch = async () => response(data, status);
     let view;

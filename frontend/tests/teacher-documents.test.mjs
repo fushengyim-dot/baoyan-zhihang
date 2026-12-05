@@ -14,7 +14,7 @@ const event={preventDefault(){}};
 const pick=(root,name)=>input(root,'原始文件').props.onChange({target:{files:[new File(['synthetic body'],name)]}});
 
 test('document page distinguishes anonymous, student and dependency failure',async()=>{
- const cases=[[null,401,'教师登录'],[{username:'student',role:'student'},200,'上传和审核仅限教师'],[null,503,'服务暂不可用']];
+ const cases=[[null,401,'正在前往登录'],[{username:'student',role:'student'},200,'正在前往登录'],[null,503,'服务暂不可用']];
  for(const [data,status,expected] of cases){
   globalThis.fetch=async()=>response(data,status);
   let view;await act(async()=>{view=TestRenderer.create(React.createElement(TeacherDocuments));await tick()});
@@ -113,7 +113,8 @@ test('visibility revalidation drops review text and ignores a delayed prior-teac
   await act(async()=>{input(view.root,'资料编号').props.onChange({target:{value:'doc-1'}})});
   await act(async()=>{formWith(view.root,'读取').props.onSubmit(event);await tick()});
   await act(async()=>{visibilityHandler();await tick()});
-  assert.match(JSON.stringify(view.toJSON()),/上传和审核仅限教师/);
+  assert.match(JSON.stringify(view.toJSON()),/正在前往登录/);
+  assert.doesNotMatch(JSON.stringify(view.toJSON()),/上传并提取文字/);
   resolveReview();
   await act(async()=>{await tick()});
   assert.doesNotMatch(JSON.stringify(view.toJSON()),/旧教师私密审核文本|合成学校/);
