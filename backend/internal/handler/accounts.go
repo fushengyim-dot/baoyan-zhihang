@@ -107,7 +107,7 @@ func WithAccountAuth(next http.Handler, enabled bool, accounts service.Accounts,
 				n3JSON(w, http.StatusServiceUnavailable, "DEPENDENCY_UNAVAILABLE", nil)
 				return
 			}
-			setAccountCookie(w, token, 1800)
+			setAccountCookie(w, r, token, 1800)
 			n3JSON(w, http.StatusOK, "OK", identity)
 			return
 		}
@@ -122,13 +122,13 @@ func WithAccountAuth(next http.Handler, enabled bool, accounts service.Accounts,
 				n3JSON(w, http.StatusServiceUnavailable, "DEPENDENCY_UNAVAILABLE", nil)
 				return
 			}
-			clearAccountCookie(w)
+			clearAccountCookie(w, r)
 			n3JSON(w, http.StatusOK, "OK", nil)
 			return
 		}
 		id, role, err := accounts.Actor(r.Context(), token)
 		if err != nil {
-			clearAccountCookie(w)
+			clearAccountCookie(w, r)
 			if errors.Is(err, repository.ErrAccountNotFound) {
 				n3JSON(w, http.StatusUnauthorized, "UNAUTHORIZED", nil)
 			} else {
@@ -161,7 +161,7 @@ func WithAccountAuth(next http.Handler, enabled bool, accounts service.Accounts,
 				} else if err != nil {
 					n3JSON(w, http.StatusServiceUnavailable, "DEPENDENCY_UNAVAILABLE", nil)
 				} else {
-					clearAccountCookie(w)
+					clearAccountCookie(w, r)
 					n3JSON(w, http.StatusOK, "OK", nil)
 				}
 			default:
@@ -189,7 +189,7 @@ func WithAccountAuth(next http.Handler, enabled bool, accounts service.Accounts,
 			} else if err != nil {
 				n3JSON(w, http.StatusServiceUnavailable, "DEPENDENCY_UNAVAILABLE", nil)
 			} else {
-				clearAccountCookie(w)
+				clearAccountCookie(w, r)
 				n3JSON(w, http.StatusOK, "OK", nil)
 			}
 		default:
@@ -215,10 +215,20 @@ func accountCookie(r *http.Request) string {
 	return cookie.Value
 }
 
-func setAccountCookie(w http.ResponseWriter, token string, age int) {
-	http.SetCookie(w, &http.Cookie{Name: "n3_session", Value: token, Path: "/api/v1", HttpOnly: true, SameSite: http.SameSiteStrictMode, MaxAge: age})
+func setAccountCookie(w http.ResponseWriter, r *http.Request, token string, age int) {
+	http.SetCookie(w, &http.Cookie{Name: "n3_session", Value: token, Path: "/api/v1", HttpOnly: true, Secure: secureRequest(r), SameSite: http.SameSiteStrictMode, MaxAge: age})
 }
 
-func clearAccountCookie(w http.ResponseWriter) {
-	setAccountCookie(w, "", -1)
+func clearAccountCookie(w http.ResponseWriter, r *http.Request) {
+	setAccountCookie(w, r, "", -1)
+}
+
+// secureRequest reports whether the browser reached us over HTTPS, either directly
+// or through the reverse proxy in front of the API. The cookie is only marked Secure
+// in that case so plain-HTTP local development keeps working.
+func secureRequest(r *http.Request) bool {
+	if r.TLS != nil {
+		return true
+	}
+	return strings.EqualFold(r.Header.Get("X-Forwarded-Proto"), "https")
 }

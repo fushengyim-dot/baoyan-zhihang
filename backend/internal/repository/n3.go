@@ -39,10 +39,64 @@ type StudentVolunteerPlanStore interface {
 	TeacherVolunteerPlans(context.Context, int) ([][]byte, error)
 }
 
+// StudentVolunteerSystemStore serializes read-modify-write actions on the
+// versioned plan document. The callback runs while the account row is locked.
+type StudentVolunteerSystemStore interface {
+	OwnVolunteerPlan(context.Context, string) ([]byte, error)
+	UpdateVolunteerSystem(context.Context, string, string, string, string, func([]byte) ([]byte, error)) (string, int, error)
+}
+
 // StudentInteractionStore exposes a bounded teacher-only view of business-action metadata.
 type StudentInteractionStore interface {
 	TeacherInteractions(context.Context, string, int) ([][]byte, error)
 	RecordInformationSearch(context.Context, string, string, string, int) error
+}
+
+// AuditEvent is one persisted audit line: who did what, to which target, with
+// what result. It never carries request bodies, passwords or session tokens.
+type AuditEvent struct {
+	ID         string
+	RequestID  string
+	Actor      string
+	ActorRole  string
+	Action     string
+	Target     string
+	Result     string
+	Status     int
+	Skill      string
+	Tokens     string
+	DurationMS int64
+	CreatedAt  time.Time
+}
+
+// AuditFilter narrows the teacher audit query. Empty fields mean "no filter".
+type AuditFilter struct {
+	Actor  string
+	Result string
+	Target string
+}
+
+// AuditStore persists audit lines and reads them back for the teacher console.
+type AuditStore interface {
+	RecordAudit(context.Context, AuditEvent) error
+	TeacherAuditEvents(context.Context, AuditFilter, int) ([]AuditEvent, error)
+}
+
+// TeacherVolunteerSnapshot is a teacher-only read of one student's latest
+// volunteer simulation document. It never carries credentials.
+type TeacherVolunteerSnapshot struct {
+	StudentID string
+	Username  string
+	Version   int
+	UpdatedAt time.Time
+	Document  []byte
+}
+
+// TeacherVolunteerOverviewStore reads the latest simulation document of each
+// student for the read-only teacher dashboard.
+type TeacherVolunteerOverviewStore interface {
+	TeacherVolunteerSnapshots(context.Context, int) ([]TeacherVolunteerSnapshot, error)
+	TeacherVolunteerSnapshot(context.Context, string) (TeacherVolunteerSnapshot, error)
 }
 
 // StudentPositioningReadStore exposes only the raw latest report to the service,

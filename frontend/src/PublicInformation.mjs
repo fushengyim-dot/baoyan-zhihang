@@ -123,7 +123,7 @@ export function InformationPage(){
  const sectionNav=h(StudentNav,{active:section});
  const header=h('header',{className:'portal-header'},
   h('div',null,h('p',{className:'portal-kicker'},'学生服务平台'),h('h1',null,'信息服务'),h('p',null,'按院校浏览招生信息，也可以直接筛选。')),
-  h('nav',{className:'utility-nav'},h('a',{href:'/'},'系统状态'),h('a',{href:'/status/details'},'状态详情'),h('button',{type:'button',onClick:()=>window.alert('登录与注册将在后续版本接入。')},'登录 / 注册')));
+  h('nav',{className:'utility-nav'},h('a',{href:'/'},'系统状态'),h('a',{href:'/status/details'},'状态详情'),h('a',{href:'/positioning'},'登录 / 注册')));
 
  let content;
  if(section!=='information'){
@@ -158,7 +158,7 @@ export function InformationPage(){
       h('button',{type:'button',className:'secondary-button',onClick:()=>moveMonth(-1),'aria-label':'上一个月'},'‹ 上个月'),
       h('h3',null,monthLabel),
       h('button',{type:'button',className:'secondary-button',onClick:()=>moveMonth(1),'aria-label':'下一个月'},'下个月 ›')),
-     h('p',{className:'data-note'},'按预计发布时间查看招生信息；虚构演示日期不代表学校实际发布计划。'),
+     h('p',{className:'data-note'},'按参考日期查看招生信息；参考日期为来源栏目核验日期，不代表学校实际发布计划。'),
      calendarState==='loading'
       ? h('p',{role:'status'},'正在读取日历…')
       : calendarState==='error'
@@ -174,7 +174,7 @@ export function InformationPage(){
              h('h4',null,entry.institution_name),
              h('p',{className:'meta'},(entry.college_names||[]).join(' · ')),
              h('p',null,entry.title),
-             h('a',{href:entry.registration_url,target:'_blank',rel:'noreferrer'},'报名入口（虚构演示链接）'))))
+             h('a',{href:entry.registration_url,target:'_blank',rel:'noreferrer'},'报名入口'))))
           : h('p',null,'这一天没有预计发布信息。')))));
   }else if(mode==='directory'&&institutionDetail){
    let detailContent;
@@ -211,14 +211,14 @@ export function InformationPage(){
   }else if(mode==='directory'){
    content=h(React.Fragment,null,modeNav,h('section',{className:'directory-panel'},
     h('label',{className:'directory-search'},'查找院校',h('input',{type:'search',value:directorySearch,onChange:e=>setDirectorySearch(e.target.value),placeholder:'输入学校名称或简称'})),
-    h('p',{className:'data-note'},'院校与报名信息均为虚构演示数据。'),
+    h('p',{className:'data-note'},'院校与报名信息来自经核验的公开官方栏目；参考日期为核验日期。'),
     directoryState==='loading'?h('p',{role:'status'},'正在读取院校库…'):directoryState==='error'?h('div',{role:'alert'},h('p',null,'院校库暂时不可用。'),h('button',{type:'button',onClick:()=>setDirectoryRetry(value=>value+1)},'重试')):visibleInstitutions.length===0?h('p',null,'没有找到院校。'):h('div',{className:'institution-list'},...visibleInstitutions.map(item=>h('article',{className:'institution-row',key:item.id},
      h('button',{type:'button',className:'institution-link',onClick:()=>openInstitution(item)},item.name),h('p',{className:'meta'},item.region+'　·　'+((item.college_count ?? item.colleges.length))+' 个院系'),h('p',null,item.description))))));
   }else if(selectedInfo){
    const detailContent=selectedInfo.loading?h('p',{role:'status'},'正在读取…'):selectedInfo.error?h('p',{role:'alert'},'详情读取失败，请返回后重试。'):h(React.Fragment,null,
     h('h2',null,selectedInfo.title),h('p',{className:'meta'},[selectedInfo.institution_name,...(selectedInfo.college_names||[])].join(' · ')),h('p',null,selectedInfo.body),
-    h('dl',{className:'detail-meta'},h('dt',null,'预计发布时间'),h('dd',null,selectedInfo.expected_publication_on||'暂未估计'),h('dt',null,'来源'),h('dd',null,selectedInfo.source_title),h('dt',null,'来源标注日期'),h('dd',null,selectedInfo.source_published_on||'未提供'),h('dt',null,'报名入口'),h('dd',null,h('a',{href:selectedInfo.registration_url,target:'_blank',rel:'noreferrer'},'报名入口（虚构演示链接）')),
-     h('dt',null,'数据说明'),h('dd',null,'预计日期和报名链接均为虚构演示数据，无真实来源')));
+    h('dl',{className:'detail-meta'},h('dt',null,'参考日期'),h('dd',null,selectedInfo.expected_publication_on||'暂未估计'),h('dt',null,'来源'),h('dd',null,selectedInfo.source_title),h('dt',null,'来源标注日期'),h('dd',null,selectedInfo.source_published_on||'未提供'),h('dt',null,'报名入口'),h('dd',null,h('a',{href:selectedInfo.registration_url,target:'_blank',rel:'noreferrer'},'报名入口')),
+     h('dt',null,'数据说明'),h('dd',null,'参考日期为来源栏目核验日期；报名链接为公开官方栏目地址。')));
    content=h(React.Fragment,null,modeNav,h('section',{className:'plain-panel'},h('button',{type:'button',className:'text-button',onClick:()=>setSelectedInfo(null)},'← 返回列表'),detailContent));
   }else{
    const collegeOptions=selectedInstitution?.colleges||[];
@@ -232,8 +232,8 @@ export function InformationPage(){
     h('div',{className:'form-actions'},h('button',{type:'submit'},'检索'),h('button',{type:'button',className:'secondary-button',onClick:()=>{setFilters({...emptyFilters});setApplied({...emptyFilters});}},'清空')));
    const results=searchState==='loading'?h('p',{role:'status'},'正在检索…'):searchState==='error'?h('div',{role:'alert'},h('p',null,'检索暂时失败。'),h('button',{type:'button',onClick:()=>setSearchRetry(value=>value+1)},'重试')):searchState==='empty'?h('p',null,'没有找到符合条件的条目。'):h('div',{className:'results','aria-live':'polite'},...(page?.items||[]).map(({information:item,matched_terms:terms})=>h('article',{className:'result-row',key:item.id},
     h('button',{type:'button',className:'result-title',onClick:()=>openInformation(item)},item.title),h('p',{className:'meta'},[item.institution_name,...(item.college_names||[])].join(' · ')),h('p',null,item.body),h('p',{className:'meta'},'预计发布时间：'+(item.expected_publication_on||'暂未估计')+'　·　匹配：'+(terms||[]).join('、')))));
-   content=h(React.Fragment,null,modeNav,form,h('p',{className:'data-note'},'按预计发布时间范围筛选招生信息；预计日期可能与实际发布时间不同。院校和报名入口均为虚构演示数据。'),activityWarning&&h('p',{role:'status',className:'data-note'},'检索已完成，但本次操作记录未能保存。'),results,page?.next_cursor&&h('button',{type:'button',className:'secondary-button',onClick:loadMore},'加载更多'));
+   content=h(React.Fragment,null,modeNav,form,h('p',{className:'data-note'},'按参考日期范围筛选招生信息；参考日期为核验日期，可能与实际发布时间不同。院校与报名入口来自经核验的公开官方栏目。'),activityWarning&&h('p',{role:'status',className:'data-note'},'检索已完成，但本次操作记录未能保存。'),results,page?.next_cursor&&h('button',{type:'button',className:'secondary-button',onClick:loadMore},'加载更多'));
   }
  }
- return h('main',{className:'portal'},header,sectionNav,h('div',{className:'section-heading'},h('h2',null,'信息检索')),h(StudentPrivacyNotice),content,h('footer',null,'演示版本 · 数据为虚构样例'));
+ return h('main',{className:'portal'},header,sectionNav,h('div',{className:'section-heading'},h('h2',null,'信息检索')),h(StudentPrivacyNotice),content,h('footer',null,'公开院校与报名信息经来源核验'));
 }

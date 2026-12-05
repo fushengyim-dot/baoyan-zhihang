@@ -1,4 +1,7 @@
 import React,{useEffect,useRef,useState} from 'react';
+import {TeacherNav} from './TeacherNav.mjs';
+import {TeacherLogin} from './TeacherLogin.mjs';
+import {scenarioTime} from './scenarioTime.mjs';
 
 const h=React.createElement;
 async function read(path){
@@ -46,6 +49,7 @@ export function TeacherVolunteerPlans(){
  const [items,setItems]=useState([]);
  const [events,setEvents]=useState([]);
  const [profiles,setProfiles]=useState([]);
+ const [drill,setDrill]=useState([]);
  const [studentHistory,setStudentHistory]=useState({});
  const [profileDetails,setProfileDetails]=useState({});
  const [historyLoading,setHistoryLoading]=useState('');
@@ -82,12 +86,14 @@ export function TeacherVolunteerPlans(){
      catch(err){if(!mounted||version!==session.current)return;if(err.status===401){setState('login');return;}throw err;}
     }
     if(mode.mode!=='account'&&mode.mode!=='synthetic')throw new Error('invalid authentication mode');
-    const [plans,history,submittedProfiles]=await Promise.all([
+    const [plans,history,submittedProfiles,overview]=await Promise.all([
      read('/api/v1/teacher/student-volunteer-plans'),
      read('/api/v1/teacher/student-interactions'),
      read('/api/v1/teacher/student-profiles'),
+     read('/api/v1/teacher/volunteer-overview').catch(()=>({students:[]})),
     ]);
-    if(mounted&&version===session.current){setItems(plans);setEvents(history);setProfiles(submittedProfiles);setState(plans.length||history.length||submittedProfiles.length?'ready':'empty');}
+    const drill=Array.isArray(overview?.students)?overview.students:[];
+    if(mounted&&version===session.current){setItems(plans);setEvents(history);setProfiles(submittedProfiles);setDrill(drill);setState(plans.length||history.length||submittedProfiles.length||drill.length?'ready':'empty');}
    }catch(err){if(mounted&&version===session.current)setState(err.status===403?'forbidden':'error');}
   };
   const onVisibility=()=>{if(globalThis.document?.visibilityState==='visible')void refresh();};
@@ -100,15 +106,33 @@ export function TeacherVolunteerPlans(){
 
  let body;
  if(state==='loading')body=h('p',{role:'status'},'正在读取学生方案、档案和操作记录…');
- else if(state==='login')body=h('section',{className:'plain-panel'},h('p',null,'请登录教师账号后查看学生方案。'),h('a',{href:'/positioning'},'前往账号登录'));
+ else if(state==='login')body=h(TeacherLogin,{onSuccess:refresh,note:'学生情况仅对教师账号开放。'});
  else if(state==='forbidden')body=h('p',{role:'alert'},'当前账号无权查看学生方案、档案和操作记录。');
  else if(state==='error')body=h('p',{role:'alert'},'学生方案、档案或操作记录读取失败，请稍后重试。');
  else body=h(React.Fragment,null,
+  h('section',{className:'teacher-drill'},
+   h('h2',null,'推免演练进度'),
+   h('p',{className:'meta'},'按每位学生最新一版演练文档统计：资格、个人信息、占用志愿名额、待确认通知与当前阶段。只读，不代学生操作。'),
+   drill.length
+    ?h('div',{className:'table-scroll'},h('table',{className:'teacher-table'},
+      h('thead',null,h('tr',null,...['学生账号','姓名','本科院校','资格','个人信息','占用名额','待确认通知','当前阶段','最近更新'].map(label=>h('th',{key:label},label)))),
+      h('tbody',null,...drill.map(row=>h('tr',{key:row.student_id},
+       h('td',null,row.username||'未设置'),
+       h('td',null,row.name||'未填写'),
+       h('td',null,row.institution||'未填写'),
+       h('td',null,row.qualification_confirmed?'已确认':'未确认'),
+       h('td',null,row.profile_complete?'齐全':'待补全'),
+       h('td',null,`${row.active_choices}/${row.choice_limit}`),
+       h('td',null,row.pending_notices?`${row.pending_notices} 条`:'无'),
+       h('td',null,h('span',{className:`stage-pill stage-${row.stage}`},row.stage_label||row.stage)),
+       h('td',null,row.updated_at?scenarioTime(row.updated_at):'时间未记录'))))))
+    :h('p',null,'暂时没有学生建立演练档案。'),
+   h('p',null,h('a',{href:'/teacher-dashboard'},'去数据后台查看单个学生的资格、志愿、通知与消息详情 →'))),
   h('section',{className:'teacher-positioning'},
    h('h2',null,'学生背景与定位依据'),
    h('p',{className:'meta'},'最近最多显示20份已提交档案。只有授权教师可以打开档案和定位报告。当前依据为本地合成演示内容，不代表真实去向数据或冲、稳、保结论。'),
    profiles.length?h('div',{className:'teacher-profile-list'},...profiles.map(profile=>h(PositioningDetails,{key:profile.id,profile,detail:profileDetails[profile.id],onLoad:loadPositioningDetails,loading:profileLoading===profile.id}))):h('p',null,'暂时没有已提交的学生档案。')),
-  h('section',null,h('h2',null,'最近保存的志愿方案'),items.length?h('div',{className:'results'},...items.map(item=>h('article',{className:'result-row',key:item.student_id},
+  h('section',null,h('h2',null,'历史志愿方案（旧版接口）'),items.length?h('div',{className:'results'},...items.map(item=>h('article',{className:'result-row',key:item.student_id},
    h('h3',null,item.plan?.title||'未命名方案'),
    h('p',{className:'meta'},`学生账号：${item.student_id} · 方案版本：${item.version}`),
    h('button',{type:'button',onClick:()=>void loadStudentHistory(item.student_id),disabled:historyLoading===item.student_id},historyLoading===item.student_id?'正在读取…':'查看该生操作记录'),
@@ -116,6 +140,6 @@ export function TeacherVolunteerPlans(){
    studentHistory[item.student_id]?.items&&h('ol',{className:'student-history'},...studentHistory[item.student_id].items.map((event,index)=>h('li',{key:`${event.record_id||event.idempotency_key||'search'}-${event.event_type}-${index}`},`${eventDescription(event)} · ${event.created_at||'时间未记录'}`))),
    h('ol',null,...(item.plan?.choices||[]).map((choice,index)=>h('li',{key:index},`${choice.institution}${choice.college?` · ${choice.college}`:''} · ${choice.program}`)))))):h('p',null,'暂时没有已保存的学生方案。')),
   h('section',{className:'teacher-interactions'},h('h2',null,'最近的学生操作记录'),h('p',{className:'meta'},'最多显示最近100条；保存档案、生成定位和保存方案记录版本，登录学生直接检索记录时间与本页结果条数。不保存档案正文、检索词或筛选内容；账号删除时一并删除记录。'),events.length?h('ol',null,...events.map((event,index)=>h('li',{key:`${event.record_id||'search'}-${event.event_type}-${index}`},h('strong',null,eventDescription(event)),h('p',null,`学生账号：${event.student_id}`),h('time',null,String(event.created_at||'时间未记录'))))):h('p',null,'暂时没有学生操作记录。')));
- if(state==='empty')body=h(React.Fragment,null,h('section',{className:'teacher-positioning'},h('h2',null,'学生背景与定位依据'),h('p',null,'暂时没有已提交的学生档案。')),h('section',null,h('h2',null,'最近保存的志愿方案'),h('p',null,'暂时没有已保存的学生方案。')),h('section',{className:'teacher-interactions'},h('h2',null,'最近的学生操作记录'),h('p',null,'暂时没有学生操作记录。')));
- return h('main',{className:'portal'},h('header',{className:'portal-header'},h('div',null,h('p',{className:'portal-kicker'},'教师工作区'),h('h1',null,'学生情况'),h('p',null,'查看学生提交的背景、定位依据、志愿方案和相关操作记录。')),h('nav',{className:'utility-nav'},h('a',{href:'/teacher-documents'},'资料管理'))),body,h('p',{className:'data-note'},'操作记录不保存档案正文、检索词或筛选内容；真实去向数据库覆盖分析、来源核验和冲稳保校准仍待后续数据与规则接入。'));
+ if(state==='empty')body=h(React.Fragment,null,h('section',{className:'teacher-drill'},h('h2',null,'推免演练进度'),h('p',null,'暂时没有学生建立演练档案。'),h('p',null,h('a',{href:'/teacher-dashboard'},'去数据后台查看详情 →'))),h('section',{className:'teacher-positioning'},h('h2',null,'学生背景与定位依据'),h('p',null,'暂时没有已提交的学生档案。')),h('section',null,h('h2',null,'最近保存的志愿方案'),h('p',null,'暂时没有已保存的学生方案。')),h('section',{className:'teacher-interactions'},h('h2',null,'最近的学生操作记录'),h('p',null,'暂时没有学生操作记录。')));
+ return h('main',{className:'portal'},h('header',{className:'portal-header'},h('div',null,h('p',{className:'portal-kicker'},'教师工作区'),h('h1',null,'学生情况'),h('p',null,'查看学生提交的背景、定位依据、志愿方案和相关操作记录。')),h(TeacherNav,{active:'/teacher-students'})),body,h('p',{className:'data-note'},'操作记录不保存档案正文、检索词或筛选内容；真实去向数据库覆盖分析、来源核验和冲稳保校准仍待后续数据与规则接入。'));
 }

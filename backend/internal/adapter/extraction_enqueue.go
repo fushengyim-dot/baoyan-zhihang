@@ -73,7 +73,7 @@ func validExtractionMetadata(d repository.TeacherOriginalReference) bool {
 	if len(d.FileName) < 1 || len(d.FileName) > 255 || strings.ContainsAny(d.FileName, "/\\\x00\r\n") || !utf8.ValidString(d.FileName) {
 		return false
 	}
-	if d.Format != "png" && d.Format != "pdf" && d.Format != "docx" {
+	if !teacherUploadFormat(d.Format) {
 		return false
 	}
 	if !strings.HasSuffix(strings.ToLower(d.FileName), "."+d.Format) {

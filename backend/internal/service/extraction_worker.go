@@ -116,7 +116,7 @@ func (w ExtractionWorker) Handle(ctx context.Context, body []byte) (ExtractionDi
 	if d.TeacherID == "" || d.SizeBytes < 1 || d.SizeBytes > 25<<20 || len(d.SHA256) != 64 {
 		return fail("invalid_metadata", false)
 	}
-	if d.Format != "png" && d.Format != "pdf" && d.Format != "docx" {
+	if !teacherUploadFormat(d.Format) {
 		return fail("invalid_metadata", false)
 	}
 	data, err := w.Originals.Read(workCtx, d.ID, (25<<20)+1)

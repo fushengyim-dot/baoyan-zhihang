@@ -25,3 +25,10 @@
 ## 其他
 
 - 内置工具 `knowledge_search` 被 MCP 引用校验误拒（教师保存技能 400）；新增 `BuiltinKnowledgeSearchTool` 常量放行。
+
+## 演示口令明文（提交历史残留）
+
+- 现象：`k6/chat_load.js`、`scripts/verify_cloud.sh` 曾写死合成演示口令，`reports/security-precheck.md` 又写着“不写入仓库”，自相矛盾。
+- 根因：`make check-security` 只比对 `.env` 里的真实配置值，不覆盖这类固定口令模式，所以门禁一直是绿的。
+- 修复：两处改为环境变量（`K6_USERNAME`/`K6_PASSWORD`、`DEMO_PASSWORD`），缺失即报错退出；预检文档改成“口令存本机 .env”，并写明历史残留。
+- 未做：不重写 git 历史——会打乱 PR 与第 11 课的证据链；该口令只对应本地合成种子账号，不涉及外部服务凭证。

@@ -1,3 +1,4 @@
+import {TeacherNav} from './TeacherNav.mjs';
 import React, {useEffect, useState} from 'react';
 
 const h = React.createElement;
@@ -177,6 +178,7 @@ export function TeacherAssistant() {
   return h('div', {className: 'assistant-page'},
     h('main', {className: 'assistant-main'},
       h('h1', null, '助手配置'),
+      h(TeacherNav,{active:'/teacher-assistant'}),
       h('p', {className: 'assistant-lead'}, '提示词与技能按版本保存，学生提问时使用最新版本；「解题引导」类技能只引导思路，不直接给最终答案。'),
       notice ? h('p', {role: 'status', className: 'assistant-notice'}, notice) : null,
       error ? h('p', {role: 'alert', className: 'assistant-error'}, error) : null,

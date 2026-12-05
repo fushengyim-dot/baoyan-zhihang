@@ -2,6 +2,9 @@
 # 云端等价验收：不依赖 Docker，直接对本机常驻服务跑第10课的关键判据。
 set -uo pipefail
 BASE=${BASE_URL:-http://127.0.0.1:18770}
+# 演示账号口令只从本机 .env 注入，脚本内不留明文。
+PASSWORD=${DEMO_PASSWORD:-}
+[ -n "$PASSWORD" ] || { echo "缺少 DEMO_PASSWORD（演示账号口令，从本机 .env 读取）" >&2; exit 2; }
 pass=0; fail=0
 ok(){ echo "PASS $1"; pass=$((pass+1)); }
 bad(){ echo "FAIL $1"; fail=$((fail+1)); }
@@ -14,7 +17,7 @@ python3 scripts/check_env_parity.py >/tmp/parity.txt 2>&1 && ok "config parity (
 for u in student_a1 student_b1; do
   jar=/tmp/vc_$u
   curl -s --noproxy '*' -c $jar -X POST "$BASE/api/v1/sessions" -H 'Content-Type: application/json' \
-    -d "{\"username\":\"$u\",\"password\":\"ClassDemo#2026!\"}" | grep -q '"code":"OK"' && ok "login $u" || bad "login $u"
+    -d "{\"username\":\"$u\",\"password\":\"$PASSWORD\"}" | grep -q '"code":"OK"' && ok "login $u" || bad "login $u"
 done
 
 q(){ curl -s --noproxy '*' -b "$1" -X POST "$BASE/api/v1/knowledge/search" -H 'Content-Type: application/json' -d "$2" | python3 -c "import sys,json;d=json.load(sys.stdin)['data'];print(len(d['citations']),','.join(c['document_id'] for c in d['citations']))"; }

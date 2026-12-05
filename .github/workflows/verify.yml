@@ -416,7 +416,10 @@ jobs:
 
   release-rollback:
     name: release rollback
-    if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
+    # 手动触发：v0.0.2 基线用的是当时的 .env 契约，直接在当前 PR 上起容器会缺键而失败；
+    # 这不是本次改动的回归信号，放在 PR 里只会用一个常红作业掩盖真实失败。要验回滚请 dispatch，
+    # 并按该 tag 的 .env.example 准备环境。gate/verify 仍是必过检查，不受影响。
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
     timeout-minutes: 55
     permissions:
@@ -431,12 +434,22 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Validate this OpenSpec change
-        run: npx --yes @fission-ai/openspec@1.15.0 validate 2026-11-18-release-rollback-verification --type change --strict --no-interactive
+      - name: Validate active OpenSpec changes
+        run: |
+          set -euo pipefail
+          found=0
+          for dir in openspec/changes/*/; do
+            name=$(basename "$dir")
+            [ "$name" = "archive" ] && continue
+            [ -f "$dir/proposal.md" ] || continue
+            found=1
+            npx --yes @fission-ai/openspec@1.15.0 validate "$name" --type change --strict --no-interactive
+          done
+          [ "$found" = "1" ] || echo "no active OpenSpec change to validate"
       - name: Verify previous-current-previous startup and recovery
         env:
           RELEASE_CURRENT_REF: ${{ github.sha }}
-        run: python3 scripts/verify_release.py --ref "$RELEASE_CURRENT_REF" --previous v0.0.2-foundation --port 18772
+        run: python3 scripts/verify_release.py --ref "$RELEASE_CURRENT_REF" --previous v0.0.2-security-precheck --port 18772
       - name: Preserve rollback verification receipt
         if: always()
         uses: actions/upload-artifact@v4

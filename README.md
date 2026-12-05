@@ -24,6 +24,8 @@
 
 `make check` 运行隔离容器中的后端测试、分层检查、前端类型检查与构建；`make check-security` 运行全历史秘密扫描、架构/授权违规注入检查及前端高危依赖审计。两条命令与 CI 使用同一入口，任一检查失败都会返回非零。容器测试不需要业务数据库凭据或额外外部服务，测试使用本机替身。课程本地验收总控（不启动 Docker）：`python scripts/run_course_acceptance.py`。它按序运行 Go 测试/vet、架构、前端测试/构建/依赖扫描、OpenSpec、违规注入和秘密历史检查；独立步骤失败也会继续，并在 `.verification/course-acceptance-last.json` 留本地记录。真实数据库/队列/OCR/浏览器、镜像和教师原始评分条款未完成时，总状态保持 `INCOMPLETE` 且退出非零。
 
+对已运行实例跑接口用例：`make check-api`（或用 `API_BASE=https://… make check`，`check_all.sh` 会把 `apitest/` 一并执行）。账号与地址全部走环境变量：`API_BASE`、`STUDENT_USERNAME`、`STUDENT_PASSWORD`、`TEACHER_USERNAME`、`TEACHER_PASSWORD`；未设置 `API_BASE` 时该条显式跳过并打印原因，不静默通过。
+
 ## 协作与版本
 项目由一名开发者维护。主干 `main`，开发分支 `codex/<短横线名称>`；变更目录 `openspec/changes/YYYY-MM-DD-name`。每项改动通过分支提交 Pull request，完成检查后合并；提交信息说明改动及规约名称。版本验收后打标签。源码仓库：https://github.com/fushengyim-dot/course-platform 。仓库为私有，应用仅在本地运行。主干启用保护规则：通过 Pull request 合并，且 `verify` 自动检查必须成功。许可：尚未选择，许可方案待确定。
 

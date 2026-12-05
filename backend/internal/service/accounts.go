@@ -54,6 +54,45 @@ func (s AccountSessionStore) TeacherVolunteerPlans(ctx context.Context, limit in
 	}
 	return store.TeacherVolunteerPlans(ctx, limit)
 }
+func (s AccountSessionStore) RecordAudit(ctx context.Context, event repository.AuditEvent) error {
+	store, ok := s.N3Store.(repository.AuditStore)
+	if !ok {
+		return errors.New("audit store unavailable")
+	}
+	return store.RecordAudit(ctx, event)
+}
+
+func (s AccountSessionStore) TeacherAuditEvents(ctx context.Context, filter repository.AuditFilter, limit int) ([]repository.AuditEvent, error) {
+	store, ok := s.N3Store.(repository.AuditStore)
+	if !ok {
+		return nil, errors.New("audit store unavailable")
+	}
+	return store.TeacherAuditEvents(ctx, filter, limit)
+}
+
+func (s AccountSessionStore) TeacherVolunteerSnapshots(ctx context.Context, limit int) ([]repository.TeacherVolunteerSnapshot, error) {
+	store, ok := s.N3Store.(repository.TeacherVolunteerOverviewStore)
+	if !ok {
+		return nil, errors.New("teacher volunteer overview store unavailable")
+	}
+	return store.TeacherVolunteerSnapshots(ctx, limit)
+}
+
+func (s AccountSessionStore) TeacherVolunteerSnapshot(ctx context.Context, studentID string) (repository.TeacherVolunteerSnapshot, error) {
+	store, ok := s.N3Store.(repository.TeacherVolunteerOverviewStore)
+	if !ok {
+		return repository.TeacherVolunteerSnapshot{}, errors.New("teacher volunteer overview store unavailable")
+	}
+	return store.TeacherVolunteerSnapshot(ctx, studentID)
+}
+
+func (s AccountSessionStore) UpdateVolunteerSystem(ctx context.Context, owner, key, requestHash, id string, apply func([]byte) ([]byte, error)) (string, int, error) {
+	store, ok := s.N3Store.(repository.StudentVolunteerSystemStore)
+	if !ok {
+		return "", 0, errors.New("volunteer simulation store unavailable")
+	}
+	return store.UpdateVolunteerSystem(ctx, owner, key, requestHash, id, apply)
+}
 func (s AccountSessionStore) TeacherInteractions(ctx context.Context, studentID string, limit int) ([][]byte, error) {
 	store, ok := s.N3Store.(repository.StudentInteractionStore)
 	if !ok {

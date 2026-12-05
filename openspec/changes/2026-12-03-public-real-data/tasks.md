@@ -1,0 +1,6 @@
+- [x] 1.1 规约：公开目录只含可核验真实条目；检索/日历同源
+- [x] 2.1 红灯用例：公开目录不含虚构院校名；检索/日历条目与院校库一致
+- [x] 3.1 后端：种子移除 3 条虚构院校与演示通知，条目由可核验目录派生
+- [x] 3.2 前端：登录按钮跳转 `/positioning`；六段导航规整换行布局
+- [x] 4.1 全绿：后端 `go test ./...`、前端 `npm test`、`make check`、OpenSpec strict、flow observe
+- [ ] 5.1 change 入 archive，Requirement 并入基线

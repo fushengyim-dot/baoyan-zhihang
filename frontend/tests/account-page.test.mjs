@@ -37,6 +37,9 @@ test('account login, cancellation of deletion, and logout clear private inputs',
  };
  let view;await act(async()=>{view=TestRenderer.create(React.createElement(N3Demo));await tick()});
  assert.match(text(view),/账号登录/);
+ assert.match(text(view),/仅用于本地课程演示/);
+ assert.match(text(view),/学生：demo01 \/ Demo123456789012/);
+ assert.match(text(view),/教师：demo02 \/ Teacher123456789012/);
  await act(async()=>{input(view.root,'用户名').props.onChange({target:{value:'alice'}});input(view.root,'密码').props.onChange({target:{value:'example-password-123'}})});
  await act(async()=>{submit(view.root,'登录').props.onSubmit(event);await tick()});
  assert.match(text(view),/当前账号：alice/);

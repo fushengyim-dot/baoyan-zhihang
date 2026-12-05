@@ -3,6 +3,7 @@
 - 项目：保研智航——面向准备推免的本科生，提供院校与项目信息检索、背景定位、推免志愿模拟；学生端只给学生功能，教师工具只对教师开放，院校信息必须带来源
 - 成员与分工：个人独立完成（组内 13 人，本人一人成组）。后端与鉴权在 `backend/`，前端五页在 `frontend/src/`，规约在 `openspec/`，验证记录在 `reports/`
 - 仓库地址：<https://github.com/fushengyim-dot/baoyan-zhihang>（public，默认分支 `master`）
+- 在线演示地址（公网，已配 HTTPS）：<https://118.178.176.32.sslip.io/>（旧入口 `http://118.178.176.32:8080/` 现返回 301，跳到同一地址，不提供明文页面）
 - 演示视频下载地址：待录制，上传后回填（见第 5 节状态说明）
 - 使用的 Harness：豆包（网页版 Agent 模式）
 - 支撑记录目录：[`reports/`](https://github.com/fushengyim-dot/baoyan-zhihang/tree/master/reports)（评审、三查、门禁、压测记录）
@@ -69,7 +70,22 @@
 | 7 | 人工确认（用户看截图） | 学生端「项目与导师」页签是否该存在 | 对照第 0 步范围：学生端不该有导师目录 | 确认应删 → 删 `PublicInformation.mjs` 的 `catalog` 模式与对应旧断言（旧测试固化了错误行为） |
 | 9 | 脚本 `scripts/test_check_flow.py`、`scripts/check_flow.py` | 流程四件套、tasks 勾选、reports 引用是否齐全 | 缺件 fixture 在 strict 退出 1、observe 退出 0；齐全 fixture 无问题；`archive/` 不扫描 | 通过（3 用例 OK）；首跑红灯为 `ModuleNotFoundError`，记录：[`red-07.md`](https://github.com/fushengyim-dot/baoyan-zhihang/blob/master/reports/red-07.md) |
 
-七条里六条由机器发现（脚本、CI、扫描器），人工只确认第 7 条这种“机器给不出判据”的需求意图，且确认后立刻写成规约与用例。
+| 10 | 脚本 `go test ./internal/handler/ -run TestTeacherAuditEventsRoleBoundary` | 新增审计查询接口的三种身份：教师、学生、匿名 | 教师 200；学生 403 `FORBIDDEN`；匿名 401 `UNAUTHORIZED`，且三者都不返回记录 | **红：真实进程里学生拿到 400 而不是 403** — 生产把适配器包了一层 `AccountSessionStore`，审计方法没转发，参数校验先于鉴权失败 → 补 `RecordAudit`/`TeacherAuditEvents` 转发后转绿，用例常驻 |
+| 11 | 真实进程 curl（教师 `demo02`） | `GET /api/v1/teacher/audit-events?limit=3`、`?limit=abc`、`?limit=999` | 合法筛选 200 且 `limit` 生效；非法参数 400 `INVALID_ARGUMENT`，`limit` 上限 200 | **红：任何带查询串的请求一律 400**，合法的 `?limit=3` 也进不来（N3 外层中间件把查询串当非法）→ 改为只对 `audit-events` 放行查询串、在该分支单独校验，转绿 |
+| 12 | 脚本 `go test ./internal/handler/ -run TestRouteTemplateKeepsReadableRouteNames` + 查库核对 | 审计表 `target` 字段记的路由模板 | `volunteer-overview` 这类带连字符的路由名必须是字面量；只有 32 位十六进制、`acct-` 前缀、≥20 位无连字符的不透明串才替换成 `{id}` | **红：审计表里出现 `/api/v1/{id}`**，把可读路由名当成 ID 吞了 → 改判定规则后新记录记为 `/api/v1/teacher/audit-events`；旧行作为历史数据保留不改写 |
+
+十二条里十一条由机器发现（脚本、CI、扫描器、真实进程 curl、查库核对），人工只确认第 7 条这种“机器给不出判据”的需求意图，且确认后立刻写成规约与用例。
+
+### 3.1 这一轮补上的一格：审计不是只打日志
+
+第 9 课要求「形成可查询的审计记录」。改动前 `WithAudit` 只往 stdout 打一行 `msg=audit`，日志随容器生命周期消失，也没有任何查询入口——这在答辩时等于「有记录但拿不出来」。这一轮把它补成可查的：
+
+- **落库**：新增迁移 `017_audit_events`，表 `audit_events` 记 `request_id / actor / actor_role / action / target / result / status / skill / tokens / duration_ms / created_at`，在 `created_at`、`actor`、`result` 上建索引。`WithAudit` 保留原有 stdout 单行，再写库；写库失败只 `logger.Warn`，不改响应状态——审计不能变成业务可用性的单点。
+- **查询**：`GET /api/v1/teacher/audit-events`，支持 `actor` / `result` / `target` 筛选，`limit` 默认 100、上限 200；配 `/teacher-audit` 页面，空态与无权限态分开处理。
+- **权限边界**：教师 200；学生 403 并记一条 `denied`；匿名 401 同样落库。被拒绝的请求不是「没记录」，而是带着 401/403 状态码留痕。
+- **实测数字**：截至答辩前，表内 25 行，其中 `denied` 3 行（401 一条、403 两条）、`rejected` 3 行（非法参数），教师成功查询 13 行。原始输出见 [`reports/audit-evidence.md`](https://github.com/fushengyim-dot/baoyan-zhihang/blob/master/reports/audit-evidence.md)，含单测输出、四条身份 curl、落库 SQL 与最近 5 行明细；命令可原样复跑。
+
+这一格的价值不在「加了张表」，而在**它自己抓出了三个只有真跑才暴露的缺陷**（第 10–12 行）：包装层漏转发、中间件误杀查询串、路由模板吞掉可读路径。三条都不是新写代码写错的，是旧代码在新增入口后才显形。
 
 ## 4 高风险三查（25 分）
 
@@ -94,6 +110,59 @@
 - **已知限制**：归档快照数据源尚未接入，院校条目只展示官方栏目链接，不提供历史快照；院校列表"N 个院系"按三级目录的学院计数（`college_count`），无目录时回退名称数组长度。
 - **演示录屏**：待录制。计划顺序：跑 `make check` 看全绿 → 学生端三页 → 教师端两入口 → 学生直调接口被 403。上传后把网盘地址回填到报告开头
 
+### 5.1 公网演示环境（第二轮整改后已上 HTTPS）
+
+演示不用本机，直接跑在一台阿里云 ECS 上（cn-hangzhou，2 vCPU / 4 GiB / 40 GiB，Ubuntu 22.04）。部署形态是「沙箱编译 + 传二进制 + systemd 托管 + nginx 反代」：4 GiB 机器装不下完整工具链，所以 Go 侧用 `CGO_ENABLED=0` 交叉编译出静态二进制，前端只传 `dist`，数据库与向量库用系统包就地跑。
+
+| 面 | 已核事实 | 取法 |
+| --- | --- | --- |
+| 公网入口 | `https://118.178.176.32.sslip.io/`；80 端口只留 ACME 校验并 301 跳 443 | 服务器内 `openssl s_client` + 公网 `fetch /health` 均 200 |
+| 证书 | Let's Encrypt，`CN=118.178.176.32.sslip.io`，签发 2026-12-05，到期 2027-03-05；`certbot.timer` 每日检查续期，`certbot renew --dry-run` 模拟续期成功 | `openssl x509 -noout -subject -issuer -dates`、`certbot renew --dry-run` |
+| 网络 | 安全组入方向 6 条：SSH 22 / RDP 3389 / ICMP / 8080 + 新增 HTTP 80、HTTPS 443，源均 `0.0.0.0/0` | 控制台规则列表 + 公网实连 |
+| 单一入口 | 8080 只做兼容跳转：`/`、`/teacher-documents`、`/api/v1/health` 一律 `301` 到 `https://118.178.176.32.sslip.io…`，跟随跳转后落 200；输出从 200 变 301 后仍服务 | `curl -w '%{http_code} %{redirect_url}'`、`curl -L` |
+| 进程与端口 | nginx 1.18.0 听 80/443/8080（8080 仅 301）；`api` 只听 `127.0.0.1:18090`；mysql `127.0.0.1:3306`；qdrant `0.0.0.0:6333` | `ss -lntp` |
+| 安全响应头 | `Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; frame-ancestors 'none'`、`X-Content-Type-Options: nosniff`、`Referrer-Policy: no-referrer` | `curl -sI` |
+| 会话 Cookie | HTTPS 下 `Set-Cookie: n3_session=…; Path=/api/v1; Max-Age=1800; HttpOnly; Secure; SameSite=Strict`；直连 `127.0.0.1:18090` 的明文请求不带 `Secure`，本地开发不受影响 | 同一条登录请求走 443 与直连 18090 各打一次 `curl -D-` |
+| 健康检查 | `{"code":"OK","message":"服务正常","data":{"dependencies":{"mysql":"up","qdrant":"up"}}}` | 公网 GET `/health` |
+| 教师端 | HTTPS 下六个页签全部可渲染，页内直接登录态通过（`demo02`），资料页上传/提取/发布链路可用 | 浏览器实测 + 截图 |
+| 学生对话 | HTTPS 下登录 200 → 建会话 → `POST /messages` 走 SSE，首帧 `meta` 即带 `citations`（命中 37 人案例汇编 `80c3890f…`），随后流式 `delta` | `curl -N` 抓流 |
+| 资源占用 | 同一台机器上：nginx 5.6 MB、api 85 MB、mysql 183 MB、qdrant 27 MB；整机 used 511 MB / 3623 MB | `systemctl show -p MemoryCurrent` |
+
+同一台机器的 cgroup 内存都在几十到一两百 MB 量级，说明「先编译再传产物」这条路在这个规格上是站得住的；反过来说，若在 4 GiB 机上直接 `go build`，编译期就会把内存吃满。
+
+8080 收敛为跳转这一步的原始输出（在服务器上即可复跑）：
+
+```
+$ curl -s -o /dev/null -w '%{http_code} %{redirect_url}\n' http://118.178.176.32:8080/teacher-documents
+301 https://118.178.176.32.sslip.io/teacher-documents
+$ curl -s -o /dev/null -w 'follow=%{http_code} final=%{url_effective}\n' -L http://118.178.176.32:8080/teacher-documents
+follow=200 final=https://118.178.176.32.sslip.io/teacher-documents
+```
+
+浏览器侧同样如此：打开 `http://118.178.176.32:8080/teacher-documents`，地址会自己落到 `https://118.178.176.32.sslip.io/teacher-documents`，页面标题是「资料管理 · 教师工作区」。
+
+启动各阶段的打点（同一份二进制，改前 / 改后）：
+
+```
+# 改前：routes 段吃掉 13.5 秒（pdfium WASM 同步编译）
+{"stage":"mysql","duration_ms":0}   {"stage":"migrate","duration_ms":19}
+{"stage":"chat+ mcp","duration_ms":19}   {"stage":"routes","duration_ms":13512}
+{"stage":"listen","duration_ms":13513}
+
+# 改后：WASM 池懒初始化 + 后台预热
+{"stage":"mysql","duration_ms":0}   {"stage":"migrate","duration_ms":21}
+{"stage":"routes","duration_ms":22}   {"stage":"listen","duration_ms":26}
+```
+
+`Stage: routes` 是路由全部注册完的时间点，`listen` 是端口真正打开的时间点——两者相差 13.5 秒，说明阻塞发生在"注册路由"这一段里的某个构造，而不是连库或建表。
+
+四条仍然成立、必须写清的限制：
+
+- **域名不是买的**：课程只要求「须公网可访问」，第 10 课的验收写法是 `https://<部署域名>/`，未规定域名来源；这里用 `sslip.io` 的免费泛解析把 `118.178.176.32` 映射成一个可签发证书的主机名，满足"可访问 + 证书可信"，但属于演示用地址，随时可能被解析策略影响，正式交付应换成自有域名。证书 90 天自动续期，续期依赖 80 端口的 ACME 路径保持可达。
+- **8080 只留跳转、不再出明文页面**：旧链接（`http://118.178.176.32:8080/…`）仍可点，但服务端统一 301 到 HTTPS，页面上不再有明文副本。保留这个端口只为一件事——早前发出去的地址不变成死链；完整站点配置备份在服务器 `baoyan.8080-origin.bak`，要回滚是一条 `cp` 加 `reload` 的事。
+- **重启空窗从 16 秒压到 26 毫秒**：最早 `systemctl restart baoyan-api` 之后要等十几秒才监听 `127.0.0.1:18090`，这段时间 nginx 返 502。加了启动打点才看清真因——不是连库（0 ms）、不是迁移（19–25 ms），而是注册教师路由时 `adapter.NewTeacherPDF()` 同步编译 pdfium 的 WASM runtime，单这一步吃掉 13.5 秒。改法两步：PDF 池改成懒初始化（首次用到才 `ensure()`，同时后台 `Warmup()` 预热，首单不必等冷编译），systemd 增加 `ExecStartPost=/opt/baoyan/bin/api probe` 作为就绪门（probe 轮询 `/health` 直到 200 才让 `restart` 返回）。改后同一条命令，`listen` 打点落在 26 ms，`/health` 立即 200；PDF 上传实测仍正常（上传 128 ms，提取出原文 16 个字符）。这也顺手纠正了一个易犯的误判：服务 `active` 不等于已经接得住流量，判据只能是 `/health`。
+- **qdrant 有历史重启**：`NRestarts=9`，发生在试运行调参阶段，当前进程稳定、依赖探针持续 `up`；由于不是本机 Docker 环境，这一项按观察项留底，不给"零故障"的结论。
+
 ## 6 复盘（不计分，必写）
 
 - **代价最大的一次返工**：把「门禁真正跑起来」从“本机全绿”推到“CI 全绿”，在 PR #1 上推了 18 次，`verify` 红了 12 次，单次 5–8 分钟，累计约 90 分钟纯等待。最贵的一次不是代码错，而是 **qdrant 容器永远 unhealthy**：镜像基于 distroless，里面没有 shell，而健康检查写的是 `bash -c '/dev/tcp/...'`——这条检查从写下的那天起就不可能通过，只是本机从没跑过容器，所以从没暴露。
@@ -113,7 +182,7 @@
 | 6 | MCP 工具服务与真实 E2E | [`docs/reviews/review-20261124-lesson6-mcp.md`](https://github.com/fushengyim-dot/baoyan-zhihang/blob/master/docs/reviews/review-20261124-lesson6-mcp.md) |
 | 7 | 五类规范、六类规则、治理变更 | [`docs/lesson-07/README.md`](https://github.com/fushengyim-dot/baoyan-zhihang/blob/master/docs/lesson-07/README.md)、`openspec/` |
 | 8 | 预置身份、七项安全预检 | [`reports/security-precheck.md`](https://github.com/fushengyim-dot/baoyan-zhihang/blob/master/reports/security-precheck.md)、`risk-authz.md`、`review-01.md` |
-| 9 | SEC-02/07 修复、CSRF、注入反例 | [`reports/security-fix-log.md`](https://github.com/fushengyim-dot/baoyan-zhihang/blob/master/reports/security-fix-log.md)、`sec08-experiment.md`、`gate-red-green.md` |
+| 9 | SEC-02/07 修复、CSRF、注入反例、可查询审计 | [`reports/security-fix-log.md`](https://github.com/fushengyim-dot/baoyan-zhihang/blob/master/reports/security-fix-log.md)、`sec08-experiment.md`、`gate-red-green.md`、[`reports/audit-evidence.md`](https://github.com/fushengyim-dot/baoyan-zhihang/blob/master/reports/audit-evidence.md) |
 | 10 | CI、容器、面板、告警、压测 | [`reports/bench.md`](https://github.com/fushengyim-dot/baoyan-zhihang/blob/master/reports/bench.md)、`dashboard.html`、`alert-rule.md`、`review-02/03.md` |
 
 第 10 课遗留的两条限制仍然成立，如实记录：本机无 Docker 权限，容器相关检查只能在 CI 里跑；压测数据来自本机自建服务，不是 CI 环境。

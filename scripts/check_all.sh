@@ -25,6 +25,11 @@ run_checks() {
   step "工具服务测试" sh -c 'cd mcp-server && go test ./...'
   step "前端测试" sh -c 'cd frontend && npm test'
   step "前端构建" sh -c 'cd frontend && npm run build'
+  if [ -n "${API_BASE:-}" ]; then
+    step "接口用例 (apitest)" python3 apitest/run_all.py
+  else
+    echo "== 接口用例 (apitest)：未设置 API_BASE，本条跳过；对运行实例执行请用 make check-api"
+  fi
 }
 
 if [ "${1:-}" = "--inner" ]; then

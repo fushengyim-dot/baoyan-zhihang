@@ -5,9 +5,10 @@ import harness
 def run(env=None):
     env = env or harness.env()
     checks = []
+    teacher = harness.login(env["teacher"], env["teacher_password"])
     student = harness.login(env["student"], env["student_password"])
     payload = "' OR '1'='1"
-    status, body = harness.call_as("POST", "/api/v1/knowledge/search", {"query": payload, "mode": "keyword", "top_k": 4}, student)
+    status, body = harness.call_as("POST", "/api/v1/knowledge/search", {"query": payload, "mode": "keyword", "top_k": 4}, teacher)
     checks.append(("注入串不触发 500", status in (200, 400), "status=%s" % status))
     citations = (body.get("data") or {}).get("citations") or []
     checks.append(("返回条数不超过 top_k", len(citations) <= 4, "count=%s" % len(citations)))

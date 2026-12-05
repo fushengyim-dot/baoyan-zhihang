@@ -267,29 +267,29 @@ try {
 
   await navigate("/teacher-documents");
   await waitForBody("当前账号：" + username, 30000);
-  await waitForBody("提取任务");
+  await waitForBody("上传资料");
   await assertNarrowViewport();
 
-  const missingTaskID = randomUUID();
-  await setByLabel("任务编号", missingTaskID);
-  const taskInputState = await evaluate("(() => ({value:document.querySelector('section[aria-label=\\\"提取任务\\\"] input')?.value || '',active:document.activeElement?.getAttribute('aria-label') || document.activeElement?.tagName || '',disabled:document.querySelector('section[aria-label=\\\"提取任务\\\"] button[type=\\\"submit\\\"]')?.disabled ?? true}))()");
-  assert.equal(taskInputState.value, missingTaskID, "task id should be held by the live page state");
-  assert.equal(taskInputState.disabled, false, "task lookup button should be enabled before submission");
-  await activateByTab('section[aria-label="提取任务"] input', 'section[aria-label="提取任务"] button[type="submit"]');
-  console.log("PASS: keyboard Tab and Space submit task lookup");
-  await waitForBody("未找到任务", 15000);
-  console.log("PASS: real missing-task failure shown safely");
+  const missingDocumentID = randomUUID();
+  await setByLabel("资料编号", missingDocumentID);
+  const lookupInputState = await evaluate("(() => ({value:document.querySelector('section[aria-label=\\\"读取已有资料\\\"] input')?.value || '',active:document.activeElement?.getAttribute('aria-label') || document.activeElement?.tagName || '',disabled:document.querySelector('section[aria-label=\\\"读取已有资料\\\"] button[type=\\\"submit\\\"]')?.disabled ?? true}))()");
+  assert.equal(lookupInputState.value, missingDocumentID, "document id should be held by the live page state");
+  assert.equal(lookupInputState.disabled, false, "lookup button should be enabled before submission");
+  await activateByTab('section[aria-label="读取已有资料"] input', 'section[aria-label="读取已有资料"] button[type="submit"]');
+  console.log("PASS: keyboard Tab and Space submit document lookup");
+  await waitForBody("资料不存在或不属于当前账号。", 15000);
+  console.log("PASS: real missing-document failure shown safely");
 
   const title = "自动化虚构资料 " + marker;
   await setByLabel("资料标题", title);
   await setFile(browserFixture);
   await activateByTab('section[aria-label="教师资料"] > form input:not([type="file"])', 'section[aria-label="教师资料"] > form button[type="submit"]', 2);
-  await waitForBody("提取完成，请核对文字后审核。", 180000);
+  await waitForBody("已上传并提取文字，请核对后审核、发布。", 180000);
   const extractedText = await valueByLabel("核对后的正文");
   assert.ok(extractedText.includes("合成资料"), "real OCR output should include the synthetic fixture text");
-  await waitForBody("任务状态：提取完成");
+  await waitForBody("状态：待审核");
   await assertNarrowViewport();
-  console.log("PASS: asynchronous upload and real OCR");
+  console.log("PASS: direct upload and real OCR");
 
   const documentID = await valueByLabel("资料编号");
   assert.ok(documentID, "completed extraction should open its review document");
@@ -309,7 +309,7 @@ try {
   await waitForBody("审核内容已保存。");
   await focusButtonNamed("发布");
   await activateFocusedButton();
-  await waitForBody("资料已发布，可在下方检索。");
+  await waitForBody("资料已发布，学生可在资料检索中使用。");
   await activateByTab('section[aria-label="已发布资料"] input', 'section[aria-label="已发布资料"] button[type="submit"]');
   await waitForBody(title);
   const resultText = await evaluate("document.querySelector('section[aria-label=\"已发布资料\"]')?.innerText || ''");
