@@ -6,7 +6,7 @@
 - 容器：多阶段 `backend/Dockerfile`；`compose.yaml` 五服务（web/api/mysql/qdrant/mcp-tools），mysql/qdrant/mcp-tools 均有健康检查，api 等依赖就绪。
 - 观测：`reports/dashboard.html`（技能调用量 / 错误率 / P95 与队列深度），数据 `reports/metrics.json`。
 - 告警：`reports/alert-rule.md` + `reports/alerts.log`，已真触发 40 次 403 并留记录。
-- 压测：`k6/chat_load.js`；`reports/bench.md` 两轮同参结果（P95 38.94 ms、0 错误；缓存改进未取得可测收益）。
+- 压测：`k6/chat_load.js`；最终口径以 `reports/bench.md` 为准——200 VUs × 10s 同参两轮，P95 315.18 ms → 189.28 ms，RPS 1219 → 2477（+103%），0 错误。`reports/risk-concurrency.md` 里的 P95 38.94 ms 是 20 VUs × 20s 另一负载下的观测，两者不可混用、不可互相引用。
 - 反馈：`reports/feedback.md`（无组员，未取得 3 名真实使用者）。
 - 风险与评审：`risk-authz.md`、`risk-concurrency.md`、`risk-dependency.md`、`review-01..03.md`。
 - 规则：`.cursor/rules/00–60` 七类，`AGENTS.md` 写明七类核查口径。
