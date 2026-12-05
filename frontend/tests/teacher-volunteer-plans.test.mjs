@@ -104,3 +104,44 @@ test('workspace clears private data on visibility and ignores delayed prior-sess
 });
 
 after(()=>{delete globalThis.fetch});
+
+test('student situation page shows drill progress before legacy plans',async()=>{
+ globalThis.fetch=async path=>{
+  if(path==='/api/v1/account-auth-mode')return response({mode:'account'});
+  if(path==='/api/v1/accounts/me')return response({username:'teacher',role:'teacher'});
+  if(path==='/api/v1/teacher/student-volunteer-plans')return response([]);
+  if(path==='/api/v1/teacher/student-interactions')return response([]);
+  if(path==='/api/v1/teacher/student-profiles')return response([]);
+  if(path==='/api/v1/teacher/volunteer-overview')return response({summary:{students:1},students:[{student_id:'student-1',username:'demo01',name:'演示学生',institution:'北京交通大学',version:3,updated_at:'2026-12-05T02:28:52Z',qualification_confirmed:true,profile_complete:true,fee_paid:true,active_choices:1,choice_limit:3,accepted_institution:'',pending_notices:2,stage:'in_progress',stage_label:'填报中'}]});
+  throw new Error(`unexpected request: ${path}`);
+ };
+ let view;
+ await act(async()=>{view=TestRenderer.create(React.createElement(TeacherVolunteerPlans));await tick()});
+ const rendered=JSON.stringify(view.toJSON());
+ assert.match(rendered,/推免演练进度/);
+ assert.match(rendered,/demo01/);
+ assert.match(rendered,/1\/3/);
+ assert.match(rendered,/2 条/);
+ assert.match(rendered,/填报中/);
+ assert.match(rendered,/去数据后台查看单个学生的资格、志愿、通知与消息详情/);
+ assert.doesNotMatch(rendered,/密码|password/);
+ await act(async()=>view.unmount());
+});
+
+test('student situation page keeps working when overview is unavailable',async()=>{
+ globalThis.fetch=async path=>{
+  if(path==='/api/v1/account-auth-mode')return response({mode:'account'});
+  if(path==='/api/v1/accounts/me')return response({username:'teacher',role:'teacher'});
+  if(path==='/api/v1/teacher/student-volunteer-plans')return response([]);
+  if(path==='/api/v1/teacher/student-interactions')return response([]);
+  if(path==='/api/v1/teacher/student-profiles')return response([]);
+  if(path==='/api/v1/teacher/volunteer-overview')return response(null,503);
+  throw new Error(`unexpected request: ${path}`);
+ };
+ let view;
+ await act(async()=>{view=TestRenderer.create(React.createElement(TeacherVolunteerPlans));await tick()});
+ const rendered=JSON.stringify(view.toJSON());
+ assert.match(rendered,/暂时没有学生建立演练档案/);
+ assert.doesNotMatch(rendered,/读取失败/);
+ await act(async()=>view.unmount());
+});
