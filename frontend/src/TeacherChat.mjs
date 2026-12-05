@@ -31,6 +31,7 @@ export function TeacherChat() {
   const [evidenceMissing, setEvidenceMissing] = useState(false);
   const [detail, setDetail] = useState(null);
   const [error, setError] = useState('');
+  const [composing, setComposing] = useState(false);
   const controller = useRef(null);
 
   async function loadAccount() {
@@ -61,18 +62,24 @@ export function TeacherChat() {
     setEvidenceMissing(false); setDraft(''); setDetail(null); setError('');
   }
 
-  async function createSession() {
+  // 同学生端：新建会话先不落库，第一次提问时用问题内容命名，避免列表重名。
+  function startNewSession() {
+    resetThread();
+    setComposing(true);
+  }
+
+  async function createSession(title) {
     const { status, body } = await request('/api/v1/chat/sessions', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title: '教师对话' }),
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title }),
     });
-    if (status !== 201 || body?.code !== 'OK') { setError('创建会话失败，请稍后重试。'); return; }
+    if (status !== 201 || body?.code !== 'OK') return null;
     setSessions((prev) => [body.data, ...prev]);
-    setSessionID(body.data.id);
-    setMessages([]); setCitations([]); setSkills([]); setTools([]); setDraft(''); setDetail(null); setError('');
+    return body.data;
   }
 
   async function openSession(id) {
-    setSessionID(id); setDraft(''); setDetail(null); setError('');
+    setSessionID(id);
+    setComposing(false); setDraft(''); setDetail(null); setError('');
     const { status, body } = await request(`/api/v1/chat/sessions/${id}/messages`);
     if (status !== 200 || body?.code !== 'OK') { setError('会话不存在或已不属于当前账号。'); return; }
     const items = body.data?.items ?? [];
@@ -87,7 +94,15 @@ export function TeacherChat() {
   async function send(event) {
     event?.preventDefault?.();
     const text = question.trim();
-    if (!sessionID || !text || streaming) return;
+    if ((!sessionID && !composing) || !text || streaming) return;
+    let sid = sessionID;
+    if (!sid) {
+      const created = await createSession(text.slice(0, 20));
+      if (!created) { setError('创建会话失败，请稍后重试。'); return; }
+      sid = created.id;
+      setSessionID(sid);
+      setComposing(false);
+    }
     setStreaming(true); setError(''); setCitations([]); setSkills([]); setTools([]);
     setEvidenceMissing(false); setDraft('');
     setMessages((prev) => [...prev, { role: 'user', body: text }]);
@@ -95,7 +110,7 @@ export function TeacherChat() {
     const abort = new AbortController();
     controller.current = abort;
     try {
-      const response = await fetch(`/api/v1/chat/sessions/${sessionID}/messages`, {
+      const response = await fetch(`/api/v1/chat/sessions/${sid}/messages`, {
         method: 'POST', credentials: 'same-origin',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ question: text }), signal: abort.signal,
@@ -155,17 +170,16 @@ export function TeacherChat() {
               h(TeacherAccount, { username: account.username, role: account.role, onSignedOut: () => { resetThread(); setSessions([]); void loadAccount(); } }),
               h('section', { className: 'chat-knowledge-layout', 'aria-label': '教师对话' },
                 h('aside', { className: 'chat-sessions', 'aria-label': '我的会话' },
-                  h('button', { type: 'button', onClick: () => void createSession() }, '新建会话'),
+                  h('button', { type: 'button', onClick: () => startNewSession() }, '新建会话'),
                   h('ul', null, sessions.map((session) => h('li', { key: session.id },
                     h('button', {
                       type: 'button', className: session.id === sessionID ? 'active' : undefined,
                       onClick: () => void openSession(session.id),
                     }, session.title))))),
                 h('section', { className: 'chat-thread', 'aria-label': '对话' },
-                  !sessionID ? h('p', { className: 'chat-empty' }, '先新建或打开一个会话，再提问。')
+                  (!sessionID && !composing) ? h('p', { className: 'chat-empty' }, '先新建或打开一个会话，再提问。')
                     : h(React.Fragment, null,
-                      skills.length ? h('p', { className: 'chat-skills' }, `本次使用的技能：${skills.join('、')}`) : null,
-                      tools.length ? h('ul', { className: 'chat-tools', 'aria-label': '本轮工具调用' },
+                      skills.length ? h('p', { className: 'chat-skills' }, `本次使用的技能：${skills.join('、')}`) : null,                      tools.length ? h('ul', { className: 'chat-tools', 'aria-label': '本轮工具调用' },
                         ...tools.map((tool, index) => h('li', { key: `${tool.tool}-${index}` },
                           h('strong', null, tool.tool), `：${toolLabel[tool.status] ?? tool.status}`,
                           tool.detail ? `（${tool.detail}）` : ''))) : null,
@@ -187,11 +201,11 @@ export function TeacherChat() {
                     h('button', { type: 'button', className: 'text-button', onClick: () => setDetail(null) }, '关闭')) : null,
                   h('form', { className: 'chat-form', onSubmit: send },
                     h('label', null, '提问', h('textarea', {
-                      value: question, maxLength: 400, rows: 3, disabled: !sessionID || streaming,
+                      value: question, maxLength: 400, rows: 3, disabled: streaming || (!sessionID && !composing),
                       onChange: (event) => setQuestion(event.target.value),
                       placeholder: '例如：今年推免材料里，成绩排名前 20% 的学生还需要准备哪些补充材料？',
                     })),
-                    h('button', { type: 'submit', disabled: !sessionID || streaming || !question.trim() },
+                    h('button', { type: 'submit', disabled: streaming || (!sessionID && !composing) || !question.trim() },
                       streaming ? '正在回答…' : '发送')),
                   error ? h('p', { role: 'alert', className: 'chat-error' }, error) : null))));
 }
