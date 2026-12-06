@@ -15,6 +15,7 @@ type SearchInput struct {
 	Query string
 	Mode  string
 	TopK  int
+	Role  string
 }
 
 type SearchCitation struct {
@@ -50,11 +51,14 @@ type KnowledgeRetrieval struct {
 	RRFK                  int
 }
 
-func (r KnowledgeRetrieval) Scopes(ctx context.Context, actor string) []string {
+func (r KnowledgeRetrieval) Scopes(ctx context.Context, actor string, role string) []string {
 	if strings.TrimSpace(actor) == "" {
 		return nil
 	}
 	scopes := []string{repository.ScopePlatform, actor}
+	if role == "teacher" {
+		scopes = append(scopes, repository.ScopeTeacher)
+	}
 	if r.Classes != nil {
 		if code, err := r.Classes.ClassOf(ctx, actor); err == nil && strings.TrimSpace(code) != "" {
 			scopes = append(scopes, repository.ScopeClassPrefix+strings.TrimSpace(code))
@@ -81,7 +85,7 @@ func (r KnowledgeRetrieval) Search(ctx context.Context, actor string, in SearchI
 	if topK < 1 || topK > MaxSearchResults {
 		return SearchResult{}, ErrKnowledgeInvalid
 	}
-	scopes := r.Scopes(ctx, actor)
+	scopes := r.Scopes(ctx, actor, in.Role)
 	if len(scopes) == 0 {
 		return SearchResult{}, ErrKnowledgeInvalid
 	}

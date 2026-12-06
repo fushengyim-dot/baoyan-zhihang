@@ -66,10 +66,10 @@ func TestTeacherPlainTextFormats(t *testing.T) {
 	if err != nil || doc.Format != "md" || doc.PageCount != 1 || !strings.Contains(doc.Text, "六级 580") {
 		t.Fatalf("markdown: %#v %v", doc, err)
 	}
-	bom := append([]byte("\xef\xbb\xbf"), []byte("姓名,去向\r\n张三,同济大学\r\n")...)
-	doc, err = (TeacherDocuments{}).ExtractDocument(context.Background(), "list.csv", bom)
-	if err != nil || doc.Format != "csv" || strings.Contains(doc.Text, "\r") || !strings.HasPrefix(doc.Text, "姓名") {
-		t.Fatalf("csv: %#v %v", doc, err)
+	// CSV is refused on purpose: the plain-text reader slices the file, so a
+	// table row could be cut in half and answer a question with garbage.
+	if _, err = (TeacherDocuments{}).ExtractDocument(context.Background(), "list.csv", []byte("姓名,去向\r\n张三,同济大学\r\n")); err != repository.ErrDocumentInvalid {
+		t.Fatalf("csv must be refused: %v", err)
 	}
 	if _, err = (TeacherDocuments{}).ExtractDocument(context.Background(), "bad.txt", []byte{0xff, 0xfe, 0x00}); err != repository.ErrDocumentInvalid {
 		t.Fatalf("invalid utf8: %v", err)

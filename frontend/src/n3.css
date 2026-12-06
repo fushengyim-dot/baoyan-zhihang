@@ -3,3 +3,15 @@
 .segment-nav button{padding:8px 14px;font-size:14px}
 .segment-hidden{display:none}
 .segment-active{display:block}
+
+/* 背景定位表单：窄容器下输入框与按钮会互相挤压，这里统一改成竖排。 */
+main form label{display:flex;flex-direction:column;gap:4px;margin:10px 0 14px;font-size:14px}
+main form label input{width:min(420px,100%);height:34px}
+main form label input[type=checkbox],main form label input[type=radio]{width:auto;height:auto}
+main fieldset{margin:12px 0;padding:14px 16px;border:1px solid #d8dee9;border-radius:10px}
+main fieldset textarea{display:block;width:min(660px,100%);min-height:92px;margin-top:6px}
+main fieldset button{margin-top:10px;margin-right:8px}
+main fieldset input:not([type=checkbox]):not([type=radio]){width:min(320px,100%)}
+main details.account-admin{margin:10px 0 4px}
+main details.account-admin > summary{cursor:pointer;font-size:13px;color:#4a5568;padding:6px 0}
+main details.account-admin form{margin:8px 0 14px}

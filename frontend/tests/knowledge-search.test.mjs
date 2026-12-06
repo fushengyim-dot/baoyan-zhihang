@@ -37,7 +37,8 @@ test('default hybrid search sends one question and lists numbered citations',asy
  rendered=JSON.stringify(view.toJSON());
  assert.match(rendered,/\[1\] 招生通知/);
  assert.match(rendered,/\[2\] 招生通知/);
- assert.match(rendered,/相似度 0\.447/);
+ assert.match(rendered,/匹配度 0\.447/);
+ assert.doesNotMatch(rendered,/来源：/);
  assert.doesNotMatch(call.options.body,/student/i);
  await act(async()=>view.unmount());
 });
