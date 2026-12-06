@@ -58,7 +58,7 @@
 
 ## 5 门禁与演示（20 分）
 
-- **验证命令**：`make check` 跑九项（配置三处一致、密钥零命中、架构约束、变异检查、后端测试、`go vet`、MCP 服务测试、前端测试、前端构建），末行 `RESULT=PASSED`；`make check-security` 跑密钥历史扫描（`secret boundary check: PASS`）、六项变异检查（`all mutation checks passed`）与前端依赖审计（`found 0 vulnerabilities`）。演示账号密码按设计公示在登录页，不计入密钥扫描，这一点写在 `scripts/check_secrets.py` 的注释里。CI 侧 `gate` 与 `verify` 双绿才可合并，分支保护对管理员同样生效，未开 PR 的直推被服务端拒绝，原文在 `reports/gate-ci.md`；红灯先拦住的证据是 PR #4 首次 `gate` fail、PR 状态 `BLOCKED`，实现转绿后才合并。
+- **验证命令**：`make check` 跑九项（配置三处一致、密钥零命中、架构约束、变异检查、后端测试、`go vet`、MCP 服务测试、前端测试、前端构建），末行 `RESULT=PASSED`；全新 clone 后直接跑即可，缺前端依赖时会自动 `npm ci`。`make check-security` 跑密钥历史扫描（`secret boundary check: PASS`）、六项变异检查（`all mutation checks passed`）与前端依赖审计（`found 0 vulnerabilities`）。演示账号密码按设计公示在登录页，不计入密钥扫描，这一点写在 `scripts/check_secrets.py` 的注释里。CI 侧 `gate` 与 `verify` 双绿才可合并，分支保护对管理员同样生效，未开 PR 的直推被服务端拒绝，原文在 `reports/gate-ci.md`；红灯先拦住的证据是 PR #4 首次 `gate` fail、PR 状态 `BLOCKED`，实现转绿后才合并。
 - **演示录屏**（3 分钟以内，开头一段介绍，等待长的环节可快进）：先跑上一条的验证命令并展示结果，再登录系统走核心功能——学生 `demo01` 检索并点开原文、对话里看知识库引用；教师 `demo02` 看数据后台、资料入库与审计记录。录屏里出现的每条命令与每个页面，都能在本报告里找到对应小节。
 - **演示环境**：公网 <https://118.178.176.32.sslip.io/>，`/login` 为统一登录入口，`/health` 返回 MySQL 与 Qdrant 均 `up`；HTTPS 证书由 Let's Encrypt 签发并自动续期。
 
