@@ -6,12 +6,14 @@ def git(*args):return subprocess.check_output(['git',*args])
 secret_like=('PASSWORD','SECRET','TOKEN','KEY')
 # Numeric or short values are configuration (ports, budgets, retry ceilings), not secrets.
 config_like=('BUDGET','SECONDS','RETRIES','DIM','PORT','LIMIT','TIMEOUT','ENABLED','COUNT')
+# DEMO_* are the demo accounts printed on the login page by design, so they are public, not secrets.
+public_like=('DEMO_',)
 secrets=[]
 if Path('.env').exists():
  for line in Path('.env').read_text().splitlines():
   k,sep,v=line.partition('=')
   if not sep or not v or len(v)<16 or v.isdigit():continue
-  if any(x in k for x in secret_like) and not any(x in k for x in config_like):secrets.append(v.encode())
+  if any(x in k for x in secret_like) and not any(x in k for x in config_like) and not any(x in k for x in public_like):secrets.append(v.encode())
 paths=git('diff','--cached','--name-only','--diff-filter=ACMR').decode().splitlines()
 errors=[]
 def inspect(label,data):
