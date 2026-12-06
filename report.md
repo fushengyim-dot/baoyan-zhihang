@@ -2,7 +2,7 @@
 
 - 项目：保研智航——面向准备推免的本科生，把「查院校与项目、说清自己背景、排出志愿顺序」放进一个学生服务平台；教师工具在接口层只对教师开放，资料必须带来源并经审核才能进学生端
 - 成员与分工：个人独立完成（1 人成组，无组员；课程允许每组不超过 3 人，不足 3 人时由本人兼任「制定规约 / 开发系统 / 项目验收」三角色）。规约在 `openspec/`，后端与鉴权在 `backend/`，前端五页在 `frontend/src/`，验证记录在 `reports/`
-- 仓库地址：<https://github.com/fushengyim-dot/baoyan-zhihang>（public，默认分支 `master`，已合并 23 个 PR）
+- 仓库地址：<https://github.com/fushengyim-dot/baoyan-zhihang>（public，默认分支 `master`，所有 PR 均已合并，无悬挂分支）
 - 在线演示地址：<https://118.178.176.32.sslip.io/>（公网 HTTPS，账号见第 5 节）
 - 演示视频下载地址：待回填——录屏已定稿（2 分 46 秒、1080p、硬字幕、本人音色旁白），上传百度网盘/北大网盘后把分享链接填在这一行
 - 使用的 Harness：豆包（网页版 Agent 模式）
