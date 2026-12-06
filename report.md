@@ -40,7 +40,7 @@
 
 | # | 用什么手段查 | 查了什么 | 怎么判的 | 结果 |
 |---|---|---|---|---|
-| 1 | 脚本 `go test ./internal/handler/` | 学生账号调 `POST /api/v1/knowledge/search` | 第 3 课判据是「学生必须 403」，第 4 课改为「学生 200 且只命中原班已发布片段」 | 先红（实测 200，接口只校验登录）→ 加角色判定转绿；第 4 课放开学生检索后用例改为 `TestKnowledgeSearchAllowsStudentActor`，越权语义由教师接口承接。记录：`reports/red-02.md` |
+| 1 | 脚本 `go test ./internal/handler/` | 学生账号调 `POST /api/v1/knowledge/search` | 当时判据是「学生必须 403」；第 4 课要求「学生可追溯检索」后，判据改为「学生 200 且只命中原班已发布片段」 | 先红（实测 200，接口只校验登录）→ 加角色判定转绿；第 4 课放开学生检索后用例改为 `TestKnowledgeSearchAllowsStudentActor`，越权语义由教师接口承接。记录：`reports/red-02.md` |
 | 2 | 脚本 `npm test`（`student-nav-role-boundary.test.mjs`） | 学生身份渲染出的导航节点 | 断言恰为「信息检索 / 背景定位 / 推免志愿模拟」三项 | 先红（渲染出「资料检索」「解题助手」）→ 导航按角色渲染后转绿，现在 88/88。记录：`reports/review-04.md` |
 | 3 | 脚本 `go test ./internal/handler/ -run TestInstitutionCollegeDrilldown` | 院校库三级下钻 `GET /public-institutions/{id}/colleges` | 断言 200 且条目含 `source_url` / `verified_at` / `status`；缺核验日期与非 https 来源不得进学生端 | 先红（404，路径被当成院校编号）→ 加三级路由与服务层过滤后转绿。记录：`reports/red-03.md` |
 | 4 | 脚本 `go test ./internal/handler/ -run TestVolunteerPlanEnforcesOfficialLimits` | 志愿上限与 48 小时锁定 | 第 4 个志愿必须 409；锁定后写入必须 409 且带 `lock_until` | 先红（第 4 个志愿返回 201）→ 加计数与锁定判定后转绿。记录：`reports/red-06.md` |
@@ -51,7 +51,7 @@
 ## 4 高风险三查（25 分）
 
 - **并发（脚本）**：`TestTeacherOriginalExclusiveConcurrentWrites` 与 `TestAsyncUploadConcurrentIdempotency`。查什么：同一份原文并发写入、同一个文件并发上传。判据：并发 N 次只能落一条记录、只产生一个提取任务。结果：并发请求全部命中唯一约束与幂等键，不出第二份数据，用例常驻 `make check`。记录：`reports/risk-concurrency.md`。
-- **事务（脚本，真 MySQL）**：`TestRealExtractionMySQLTransactionalBoundaries` 与 `TestExtractionRecoveryAtomicBoundary`。查什么：上传落库与提取任务入队是否同事务、崩溃后 outbox 领取与标记是否原子。判据：注入中断后不得出现「有文件无任务」或「同一任务被领取两次」。结果：事务性发件箱保证同事务写入，中断后由补偿扫描恢复，无重复无丢失。记录：`reports/risk-transaction.md`。
+- **事务（脚本）**：`TestExtractionOutboxClaimAndMarkBoundary`（领取后提交失败、标记过期两个分支）与 `TestExtractionRecoveryAtomicBoundary`（重试、耗尽、outbox 写失败三支），本机直接可跑、当前全绿；另有一条真 MySQL 的 `TestRealExtractionMySQLTransactionalBoundaries`，本机因没有隔离库自动 SKIP，在 CI 的 `verify`（带 MySQL 容器）里真跑。查什么：上传落库与提取任务入队是否同事务、崩溃后 outbox 领取与标记是否原子。判据：注入中断后不得出现「有文件无任务」或「同一任务被领取两次」。结果：事务性发件箱保证同事务写入，中断后由补偿扫描恢复，无重复无丢失。记录：`reports/risk-transaction.md`。
 - **权限（脚本 + 真实进程）**：`TestKnowledgeSearchAllowsStudentActor`、`TestTeacherAuditEventsRoleBoundary`，加跨班反例。查什么：学生调教师接口、学生查他班资料、匿名查审计。判据：教师接口 403、跨班 0 条（与「没这条数据」不可区分）、匿名 401，三者都不返回数据。结果：`demo01` 实测教师接口 403，跨班检索 0 条，本班检索只命中已发布片段。记录：`reports/risk-authz.md`。
 
 三条都能一条命令复跑，人工只出现在设计判据那一步。
