@@ -23,6 +23,9 @@ run_checks() {
   step "后端测试" sh -c 'cd backend && go test -shuffle=on ./...'
   step "后端静态检查" sh -c 'cd backend && go vet ./...'
   step "工具服务测试" sh -c 'cd mcp-server && go test ./...'
+  if [ ! -d frontend/node_modules ]; then
+    step "前端依赖安装" sh -c 'cd frontend && npm ci --no-audit --no-fund'
+  fi
   step "前端测试" sh -c 'cd frontend && npm test'
   step "前端构建" sh -c 'cd frontend && npm run build'
   if [ -n "${API_BASE:-}" ]; then

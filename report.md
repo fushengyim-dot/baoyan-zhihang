@@ -4,7 +4,7 @@
 - 成员与分工：个人独立完成（1 人成组，无组员；课程允许每组不超过 3 人，不足 3 人时由本人兼任「制定规约 / 开发系统 / 项目验收」三角色）。规约在 `openspec/`，后端与鉴权在 `backend/`，前端五页在 `frontend/src/`，验证记录在 `reports/`
 - 仓库地址：<https://github.com/fushengyim-dot/baoyan-zhihang>（public，默认分支 `master`，已合并 23 个 PR）
 - 在线演示地址：<https://118.178.176.32.sslip.io/>（公网 HTTPS，账号见第 5 节）
-- 演示视频下载地址：待录制，汇报当天回填百度网盘或北大网盘分享链接
+- 演示视频下载地址：待回填——录屏已定稿（2 分 46 秒、1080p、硬字幕、本人音色旁白），上传百度网盘/北大网盘后把分享链接填在这一行
 - 使用的 Harness：豆包（网页版 Agent 模式）
 - 支撑记录目录：`reports/`（评审、三查、门禁、压测记录）
 - 提交日期：2026-12-06
@@ -58,8 +58,8 @@
 
 ## 5 门禁与演示（20 分）
 
-- **验证命令**：`make check` 跑九项（配置三处一致、密钥零命中、架构约束、变异检查、后端测试、`go vet`、MCP 服务测试、前端测试、前端构建），末行 `RESULT=PASSED`；`make check-security` 跑密钥历史扫描（`secret boundary check: PASS`）、六项变异检查（`all mutation checks passed`）与前端依赖审计（`found 0 vulnerabilities`）。演示账号密码按设计公示在登录页，不计入密钥扫描，这一点写在 `scripts/check_secrets.py` 的注释里。CI 侧 `gate` 与 `verify` 双绿才可合并，分支保护对管理员同样生效，未开 PR 的直推被服务端拒绝，原文在 `reports/gate-ci.md`；红灯先拦住的证据是 PR #4 首次 `gate` fail、PR 状态 `BLOCKED`，实现转绿后才合并。
-- **演示录屏**（3 分钟以内，开头一段介绍，等待长的环节可快进）：先跑上一条的验证命令并展示结果，再登录系统走核心功能——学生 `demo01` 检索并点开原文、对话里看知识库引用；教师 `demo02` 看数据后台、资料入库与审计记录。录屏里出现的每条命令与每个页面，都能在本报告里找到对应小节。
+- **验证命令**：`make check` 跑九项（配置三处一致、密钥零命中、架构约束、变异检查、后端测试、`go vet`、MCP 服务测试、前端测试、前端构建），末行 `RESULT=PASSED`；全新 clone 后直接跑即可，缺前端依赖时会自动 `npm ci`。`make check-security` 跑密钥历史扫描（`secret boundary check: PASS`）、六项变异检查（`all mutation checks passed`）与前端依赖审计（`found 0 vulnerabilities`）。演示账号密码按设计公示在登录页，不计入密钥扫描，这一点写在 `scripts/check_secrets.py` 的注释里。CI 侧 `gate` 与 `verify` 双绿才可合并，分支保护对管理员同样生效，未开 PR 的直推被服务端拒绝，原文在 `reports/gate-ci.md`；红灯先拦住的证据是 PR #4 首次 `gate` fail、PR 状态 `BLOCKED`，实现转绿后才合并。
+- **演示录屏**（3 分钟以内，开头一段介绍，画面配字幕，等待长的环节可快进）：先跑上一条的验证命令并展示结果——`make check` 末行 `RESULT=PASSED`、`make check-security` 输出 `secret boundary check: PASS` 与 `found 0 vulnerabilities`；再单独跑一条权限边界用例 `cd backend && go test ./internal/handler/ -run TestKnowledgeSearchAllowsStudentActor -v`；最后 `gh pr checks 25` 看门禁双绿。随后登录系统走核心功能：学生 `demo01` 走信息检索（院校库/直接检索/日历）、背景定位六段问卷、推免志愿模拟八环节、可追溯检索并点开原文片段；教师 `demo02` 看数据后台、学生情况、资料入库（真实上传 Markdown 并回显提取内容）、知识库、AI 对话（显示技能名与 `knowledge_search` 调用及编号引用）、助手配置（技能版本与 MCP 工具服务）、审计记录、院校目录。录屏里出现的每条命令与每个页面，都能在本报告里找到对应小节。
 - **演示环境**：公网 <https://118.178.176.32.sslip.io/>，`/login` 为统一登录入口，`/health` 返回 MySQL 与 Qdrant 均 `up`；HTTPS 证书由 Let's Encrypt 签发并自动续期。
 
 ## 6 复盘（不计分 · 仍要写）

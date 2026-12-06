@@ -46,7 +46,7 @@ func (d TeacherDocuments) ExtractDocument(ctx context.Context, name string, data
 		result, err = extractTeacherDOCX(ctx, data)
 	case ".xlsx":
 		result, err = extractTeacherXLSX(ctx, data)
-	case ".md", ".txt", ".csv":
+	case ".md", ".txt":
 		result, err = extractTeacherText(ctx, data, strings.TrimPrefix(strings.ToLower(filepath.Ext(name)), "."))
 	case ".pdf":
 		if !bytes.HasPrefix(data, []byte("%PDF-")) {
@@ -391,7 +391,7 @@ func readXLSXSheet(ctx context.Context, f *zip.File, shared []string) (string, [
 
 func teacherUploadFormat(format string) bool {
 	switch format {
-	case "png", "pdf", "docx", "xlsx", "md", "txt", "csv":
+	case "png", "pdf", "docx", "xlsx", "md", "txt":
 		return true
 	}
 	return false

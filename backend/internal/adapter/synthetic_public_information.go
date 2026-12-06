@@ -21,7 +21,7 @@ func NewSyntheticPublicInformation() SyntheticPublicInformation {
 		return repository.PublicAdmissionEntry{ID: id, Title: title, SourceTitle: title, SourceURL: url, VerifiedAt: date(verifiedAt), Status: status, RegistrationURL: url}
 	}
 	institutions := []repository.PublicInstitution{
-		{ID: "20000000-0000-4000-8000-000000000004", Name: "北京大学", Aliases: []string{"北大", "PKU"}, Region: "华北 · 北京", Description: "真实院校：来源与核验日期取自 official_sources.csv。", Colleges: []string{"计算机学院", "国际法学院", "燕京学堂"}, CollegeDirectory: []repository.PublicCollege{
+		{ID: "20000000-0000-4000-8000-000000000004", Name: "北京大学", Aliases: []string{"北大", "PKU"}, Region: "华北 · 北京", Description: "院校与栏目信息经来源核验，日期为核验日期。", Colleges: []string{"计算机学院", "国际法学院", "燕京学堂"}, CollegeDirectory: []repository.PublicCollege{
 			{ID: "40000000-0000-4000-8000-000000000001", Name: "计算机学院", Year: 2027, Entries: []repository.PublicAdmissionEntry{
 				entry("30000000-0000-4000-8000-000000000011", "研究生招生栏目（2026 年度）", "https://cs.pku.edu.cn/zsxx/yjszs.htm", "2026-11-14", "closed"),
 			}},
@@ -34,7 +34,7 @@ func NewSyntheticPublicInformation() SyntheticPublicInformation {
 				{ID: "30000000-0000-4000-8000-000000000015", Title: "夏令营目录（来源不合规）", SourceURL: "http://yenching.pku.edu.cn/info/1040/5974.htm", VerifiedAt: date("2026-11-15"), Status: "closed"},
 			}},
 		}},
-		{ID: "20000000-0000-4000-8000-000000000005", Name: "上海交通大学", Aliases: []string{"上交", "SJTU"}, Region: "华东 · 上海", Description: "真实院校：来源与核验日期取自 official_sources.csv。", Colleges: []string{"计算机学院", "人工智能学院"}, CollegeDirectory: []repository.PublicCollege{
+		{ID: "20000000-0000-4000-8000-000000000005", Name: "上海交通大学", Aliases: []string{"上交", "SJTU"}, Region: "华东 · 上海", Description: "院校与栏目信息经来源核验，日期为核验日期。", Colleges: []string{"计算机学院", "人工智能学院"}, CollegeDirectory: []repository.PublicCollege{
 			{ID: "40000000-0000-4000-8000-000000000004", Name: "计算机学院", Year: 2027, Entries: []repository.PublicAdmissionEntry{
 				entry("30000000-0000-4000-8000-000000000016", "研究生培养招生工作栏目（2026 年度）", "https://www.cs.sjtu.edu.cn/bsyjs_zsgz.html", "2026-11-14", "closed"),
 			}},
@@ -42,7 +42,7 @@ func NewSyntheticPublicInformation() SyntheticPublicInformation {
 				entry("30000000-0000-4000-8000-000000000017", "招生通知栏目（2026 年度）", "https://sai.sjtu.edu.cn/cn/list/qs", "2026-11-14", "closed"),
 			}},
 		}},
-		{ID: "20000000-0000-4000-8000-000000000006", Name: "北京交通大学", Aliases: []string{"北交", "BJTU"}, Region: "华北 · 北京", Description: "真实院校：来源与核验日期取自 official_sources.csv。", Colleges: []string{"计算机科学与技术学院"}, CollegeDirectory: []repository.PublicCollege{
+		{ID: "20000000-0000-4000-8000-000000000006", Name: "北京交通大学", Aliases: []string{"北交", "BJTU"}, Region: "华北 · 北京", Description: "院校与栏目信息经来源核验，日期为核验日期。", Colleges: []string{"计算机科学与技术学院"}, CollegeDirectory: []repository.PublicCollege{
 			{ID: "40000000-0000-4000-8000-000000000006", Name: "计算机科学与技术学院", Year: 2027, Entries: []repository.PublicAdmissionEntry{
 				entry("30000000-0000-4000-8000-000000000018", "研究生招生通知公告栏目（2026 年度）", "https://cs.bjtu.edu.cn/zsjy/yjszs3/yjszs_tzgg/index.htm", "2026-11-14", "closed"),
 			}},

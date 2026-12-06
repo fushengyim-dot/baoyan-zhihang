@@ -39,7 +39,7 @@ func validateTeacherUpload(in TeacherUploadInput) (string, error) {
 
 func teacherUploadFormat(format string) bool {
 	switch format {
-	case "png", "pdf", "docx", "xlsx", "md", "txt", "csv":
+	case "png", "pdf", "docx", "xlsx", "md", "txt":
 		return true
 	}
 	return false

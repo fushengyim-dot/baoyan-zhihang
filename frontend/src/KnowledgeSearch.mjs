@@ -100,7 +100,7 @@ export function KnowledgeSearch() {
         citation.heading_path ? h('span', {className: 'knowledge-path'}, citation.heading_path) : null),
       h('p', null, citation.excerpt),
       h('p', {className: 'knowledge-meta'},
-        `片段 ${citation.sequence} · 相似度 ${citation.score.toFixed(3)} · 来源：${citation.retrievers.join(' / ')}`),
+        `片段 ${citation.sequence} · 匹配度 ${citation.score.toFixed(3)}`),
       h('button', {type: 'button', onClick: () => openChunk(citation.chunk_id)}, '查看原文片段'))))
     : phase === 'empty' ? h('p', {role: 'status'}, '没有检索到可引用的资料片段，本次不给出来源列表。')
       : phase === 'error' ? h('p', {role: 'alert'}, result?.error)

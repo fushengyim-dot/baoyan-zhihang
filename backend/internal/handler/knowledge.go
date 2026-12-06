@@ -27,7 +27,7 @@ type knowledgeChunkReader interface {
 // WithKnowledgeSearch exposes the lesson-4 retrieval endpoint. The owner scope
 // always comes from the authenticated session, never from the request body.
 func WithKnowledgeSearch(next http.Handler, accounts service.Accounts, searcher knowledgeSearcher, reader knowledgeChunkReader, scoper interface {
-	Scopes(context.Context, string) []string
+	Scopes(context.Context, string, string) []string
 }) http.Handler {
 	// Search results are memoized per actor+query+mode for 30s. The corpus
 	// changes are rare and the response carries no per-request data, so this
@@ -47,7 +47,7 @@ func WithKnowledgeSearch(next http.Handler, accounts service.Accounts, searcher 
 				n3JSON(w, http.StatusMethodNotAllowed, "METHOD_NOT_ALLOWED", nil)
 				return
 			}
-			actor, _, err := accounts.Actor(r.Context(), accountCookie(r))
+			actor, role, err := accounts.Actor(r.Context(), accountCookie(r))
 			if err != nil {
 				if errors.Is(err, repository.ErrAccountNotFound) {
 					n3JSON(w, http.StatusUnauthorized, "UNAUTHORIZED", nil)
@@ -61,7 +61,7 @@ func WithKnowledgeSearch(next http.Handler, accounts service.Accounts, searcher 
 				n3JSON(w, http.StatusNotFound, "NOT_FOUND", nil)
 				return
 			}
-			chunk, err := reader.ChunkByID(r.Context(), scoper.Scopes(r.Context(), actor), chunkID)
+			chunk, err := reader.ChunkByID(r.Context(), scoper.Scopes(r.Context(), actor, role), chunkID)
 			if errors.Is(err, repository.ErrNotFound) {
 				n3JSON(w, http.StatusNotFound, "NOT_FOUND", nil)
 				return
@@ -126,7 +126,7 @@ func WithKnowledgeSearch(next http.Handler, accounts service.Accounts, searcher 
 		if hit, ok := searchCache.Load(key); ok && os.Getenv("SEARCH_CACHE_DISABLED") == "" && time.Now().Before(hit.(cachedSearch).expires) {
 			result = hit.(cachedSearch).result
 		} else {
-			result, searchErr = searcher.Search(ctx, actor, service.SearchInput{Query: in.Query, Mode: in.Mode, TopK: in.TopK})
+			result, searchErr = searcher.Search(ctx, actor, service.SearchInput{Query: in.Query, Mode: in.Mode, TopK: in.TopK, Role: role})
 			if searchErr == nil && os.Getenv("SEARCH_CACHE_DISABLED") == "" {
 				searchCache.Store(key, cachedSearch{result: result, expires: time.Now().Add(30 * time.Second)})
 			}

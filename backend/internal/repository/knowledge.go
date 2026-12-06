@@ -49,6 +49,8 @@ const (
 	// ScopeClass prefixes a class-scoped knowledge owner; students only search
 	// platform plus their own class.
 	ScopeClassPrefix = "class:"
+	// ScopeTeacher marks material that stays inside the teacher workspace.
+	ScopeTeacher = "teachers"
 )
 
 // KnowledgeChunkStore owns chunk text, provenance and every fallback read.
