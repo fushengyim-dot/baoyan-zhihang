@@ -8,10 +8,10 @@ import {activeStatuses,choiceStatusLabels as statusLabels,noticeStatusLabels as 
 
 const h=React.createElement;
 const steps=[
- ['qualification','确认推免资格'],['notice','报名注意事项'],['personal','填写个人信息'],['fee','网上交费'],
+ ['qualification','确认升学资格'],['notice','报名注意事项'],['personal','填写个人信息'],['fee','网上交费'],
  ['choices','我的志愿'],['interviews','我的复试通知'],['admissions','我的待录取通知'],['messages','我的消息'],
 ];
-const stepLabel=id=>steps.find(item=>item[0]===id)?.[1]||'确认推免资格';
+const stepLabel=id=>steps.find(item=>item[0]===id)?.[1]||'确认升学资格';
 const initialStep=()=>{
  const value=globalThis.window?.location?.search?new URLSearchParams(globalThis.window.location.search).get('step'):'';
  return steps.some(item=>item[0]===value)?value:'qualification';
@@ -129,10 +129,10 @@ export function VolunteerSimulation(){
  }
  function updatePersonal(section,key,value){setPersonal(previous=>({...previous,[section]:{...previous[section],[key]:value}}));}
 
- if(authState==='loading')return h('main',{className:'portal'},h('p',{role:'status'},'正在读取推免演练系统…'));
- if(authState==='login')return h('main',{className:'portal'},h(StudentNav,{active:'simulation'}),h('section',{className:'simulation-panel'},h('h2',null,'登录后开始模拟'),h('p',null,'请先进入背景定位完成登录，再回来使用推免演练系统。'),h('a',{href:'/positioning'},'前往背景定位')));
+ if(authState==='loading')return h('main',{className:'portal'},h('p',{role:'status'},'正在读取升学演练系统…'));
+ if(authState==='login')return h('main',{className:'portal'},h(StudentNav,{active:'simulation'}),h('section',{className:'simulation-panel'},h('h2',null,'登录后开始模拟'),h('p',null,'请先进入背景定位完成登录，再回来使用升学演练系统。'),h('a',{href:'/positioning'},'前往背景定位')));
  if(authState==='wrong-role')return h('main',{className:'portal'},h('section',{className:'simulation-panel'},h('p',null,'教师账号不能编辑学生志愿方案。'),h('a',{href:'/teacher-documents'},'前往资料入库')));
- if(authState==='error'||!document)return h('main',{className:'portal'},h('section',{className:'simulation-panel'},h('p',{role:'alert'},'暂时无法读取推免演练系统。'),h('button',{type:'button',onClick:()=>void refresh()},'重试')));
+ if(authState==='error'||!document)return h('main',{className:'portal'},h('section',{className:'simulation-panel'},h('p',{role:'alert'},'暂时无法读取升学演练系统。'),h('button',{type:'button',onClick:()=>void refresh()},'重试')));
 
  const activeChoices=document.choices.filter(choiceIsActive);
  const accepted=document.choices.some(choice=>choice.status==='admission_accepted');
@@ -142,8 +142,8 @@ export function VolunteerSimulation(){
   const isInterview=kind==='interview_notices';
   const responseAction=isInterview?'respond_interview':'respond_admission';
   const timing=isInterview
-   ?'演练：点击「模拟发复试通知」后直接跳到本页，可立即确认。正式：2027年推免于 2026年9月22日8:00 起可确认复试通知；招生单位审核志愿后分批发送，并非提交志愿后必然秒到。'
-   :'演练：确认复试后可立即模拟发出待录取通知。正式：2027年推免于 2026年9月24日14:00 起可确认待录取通知；须通过复试并由招生单位发送，具体以院校通知为准。';
+   ?'演练：点击「模拟发复试通知」后直接跳到本页，可立即确认。正式：2027年升学于 2026年9月22日8:00 起可确认复试通知；招生单位审核志愿后分批发送，并非提交志愿后必然秒到。'
+   :'演练：确认复试后可立即模拟发出待录取通知。正式：2027年升学于 2026年9月24日14:00 起可确认待录取通知；须通过复试并由招生单位发送，具体以院校通知为准。';
   const list=document[kind].length?h('div',{className:'mock-notice-list'},...document[kind].map(item=>h('article',{className:'mock-notice',key:item.id},
    h('div',null,h('strong',null,item.institution),h('p',null,`${item.college} · ${item.program}`),h('p',{className:'meta'},`情境发送时间：${scenarioTime(item.created_at,isInterview?'interview':'admission')}`)),
    h('div',{className:'mock-notice-actions'},
@@ -157,8 +157,8 @@ export function VolunteerSimulation(){
 
  let panel;
  if(step==='qualification'){
-  const timeline=[['确认推免资格',document.qualification.confirmed],['填报个人信息',!!document.personal_info.basic?.name],['填报志愿',document.choices.length>0],['确认复试通知',document.interview_notices.some(item=>item.status==='accepted')],['参加复试',document.choices.some(choice=>choice.status==='interview_confirmed')||document.interview_notices.some(item=>item.status==='accepted')],['确认待录取结果',accepted]];
-  panel=h(React.Fragment,null,h('div',{className:'mock-alert info'},document.qualification.eligible?'已查询到本人推免资格（演练数据）。':'暂未查询到推免资格。'),h('button',{type:'button',disabled:busy||document.qualification.confirmed,onClick:()=>void act({action:'confirm_qualification'},'推免资格已确认（演练）')},document.qualification.confirmed?'资格已确认':'确认本人推免资格'),h('h3',null,'六步流程：优秀本科毕业生免试攻读研究生报名流程'),h('ol',{className:'flow-timeline'},...timeline.map(([label,done],index)=>h('li',{className:done?'done':'',key:label},h('span',null,index+1),h('strong',null,label),h('small',null,done?'已完成':'待办理')))));
+  const timeline=[['确认升学资格',document.qualification.confirmed],['填报个人信息',!!document.personal_info.basic?.name],['填报志愿',document.choices.length>0],['确认复试通知',document.interview_notices.some(item=>item.status==='accepted')],['参加复试',document.choices.some(choice=>choice.status==='interview_confirmed')||document.interview_notices.some(item=>item.status==='accepted')],['确认待录取结果',accepted]];
+  panel=h(React.Fragment,null,h('div',{className:'mock-alert info'},document.qualification.eligible?'已查询到本人升学资格（演练数据）。':'暂未查询到升学资格。'),h('button',{type:'button',disabled:busy||document.qualification.confirmed,onClick:()=>void act({action:'confirm_qualification'},'升学资格已确认（演练）')},document.qualification.confirmed?'资格已确认':'确认本人升学资格'),h('h3',null,'六步流程：本科毕业生升学报名流程'),h('ol',{className:'flow-timeline'},...timeline.map(([label,done],index)=>h('li',{className:done?'done':'',key:label},h('span',null,index+1),h('strong',null,label),h('small',null,done?'已完成':'待办理')))));
  }else if(step==='notice'){
   const items=['可同时填报三个平行志愿，不分主次。','每个志愿提交后 48 小时内不允许修改，招生单位明确拒绝时可立即重新填报。','收到复试通知后，应在招生单位规定时间内确认是否参加。','收到待录取通知后，只能接受其中一条。','本页面为演练环境，所有操作仅用于熟悉流程。'];
   panel=h(React.Fragment,null,h('ol',{className:'notice-list'},...items.map((item,index)=>h('li',{key:item},h('span',null,index+1),item))),h('label',{className:'acknowledge-row'},h('input',{type:'checkbox',checked:document.acknowledged,onChange:()=>void act({action:'acknowledge'},'已阅读报名注意事项')}),'我已阅读并知悉以上注意事项'),document.acknowledged&&h('p',{className:'success-text'},'已完成阅读确认。'));
@@ -200,7 +200,7 @@ export function VolunteerSimulation(){
    h('thead',null,h('tr',null,...['单位名称','院系所','专业名称','学习方式','研究方向','状态','操作'].map(label=>h('th',{key:label},label)))),
    h('tbody',null,...rowsFor(items))));
   const editor=adding&&h('form',{className:'choice-editor',onSubmit:event=>{event.preventDefault();void act({action:'submit_choice',choice_id:editingID,choice:draft},editingID?'志愿已修改并重新计算 48 小时锁定期':'志愿已提交，48 小时内不可修改')}},
-   h('h3',null,editingID?'修改志愿':'推免志愿 · 填报 / 添加志愿'),
+   h('h3',null,editingID?'修改志愿':'志愿 · 填报 / 添加志愿'),
    h('label',null,'招生单位所在省市',h('select',{value:draft.province,onChange:event=>updateDraft('province',event.target.value)},...['北京市','上海市'].map(value=>h('option',{key:value,value},value)))),
    h('label',null,'招生单位',h('select',{value:draft.institution,onChange:event=>updateDraft('institution',event.target.value)},...Object.keys(catalog).map(value=>h('option',{key:value,value},value)))),
    h('label',null,'选择申请层次',h('select',{value:draft.level,onChange:event=>updateDraft('level',event.target.value)},h('option',{value:'硕士'},'硕士'),h('option',{value:'博士'},'博士'))),
@@ -220,10 +220,10 @@ export function VolunteerSimulation(){
  else if(step==='admissions')panel=notices('admission_notices');
  else if(step==='messages')panel=h('div',{className:'mock-messages'},document.messages.length?[...document.messages].reverse().map(item=>h('article',{key:item.id},h('p',null,item.text),h('time',null,`情境时间：${scenarioTime(item.created_at,messageScenarioKind(item.text))}`))):h('p',{className:'empty-state'},'暂无系统消息。'));
 
- return h('main',{className:'portal volunteer-system'},h('header',{className:'portal-header'},h('div',null,h('p',{className:'portal-kicker'},'学生服务平台'),h('h1',null,'推免服务系统 · 流程演练'),h('p',null,'按官方流程熟悉资格确认、个人信息、志愿与通知操作。')),h('nav',{className:'utility-nav'},h('a',{href:'/'},'系统状态'))),h(StudentNav,{active:'simulation'}),h(StudentPrivacyNotice),
+ return h('main',{className:'portal volunteer-system'},h('header',{className:'portal-header'},h('div',null,h('p',{className:'portal-kicker'},'学生服务平台'),h('h1',null,'升学服务系统 · 流程演练'),h('p',null,'按官方流程熟悉资格确认、个人信息、志愿与通知操作。')),h('nav',{className:'utility-nav'},h('a',{href:'/'},'系统状态'))),h(StudentNav,{active:'simulation'}),h(StudentPrivacyNotice),
   h('div',{className:'mock-banner'},h('strong',null,'演练环境，不连接学信网，填写内容不会提交到任何官方系统。')),
-  h('section',{className:'scenario-clock','aria-label':'推免演练情境时间'},h('div',null,h('strong',null,`2027年推免演练 · 当前情境：${currentScenarioDay} · ${currentScenarioStage}`),h('p',null,'志愿填报 9月21日 9:00 ｜ 复试确认 9月22日 8:00 起 ｜ 待录取确认 9月24日 14:00 起')),h('p',null,'页面日期均为虚拟情境时间；演练操作即时生效，48 小时锁定仍逐条真实计时。')),
-  h('div',{className:'mock-layout'},h('aside',{className:'mock-sidebar'},h('div',{className:'mock-system-name'},'推免服务系统',h('span',null,'演练版')),h('nav',{'aria-label':'推免流程栏目'},...steps.map(([id,label],index)=>h('button',{type:'button',key:id,className:step===id?'active':'',onClick:()=>selectStep(id)},`${index+1}. ${label}`)))),
+  h('section',{className:'scenario-clock','aria-label':'升学演练情境时间'},h('div',null,h('strong',null,`2027年升学演练 · 当前情境：${currentScenarioDay} · ${currentScenarioStage}`),h('p',null,'志愿填报 9月21日 9:00 ｜ 复试确认 9月22日 8:00 起 ｜ 待录取确认 9月24日 14:00 起')),h('p',null,'页面日期均为虚拟情境时间；演练操作即时生效，48 小时锁定仍逐条真实计时。')),
+  h('div',{className:'mock-layout'},h('aside',{className:'mock-sidebar'},h('div',{className:'mock-system-name'},'升学服务系统',h('span',null,'演练版')),h('nav',{'aria-label':'升学流程栏目'},...steps.map(([id,label],index)=>h('button',{type:'button',key:id,className:step===id?'active':'',onClick:()=>selectStep(id)},`${index+1}. ${label}`)))),
    h('section',{className:'mock-workspace'},h('nav',{className:'breadcrumb','aria-label':'当前位置'},'首页　›　',stepLabel(step)),h('h2',null,stepLabel(step)),panel,error&&h('p',{role:'alert',className:'mock-error'},error),notice&&h('p',{role:'status',className:'mock-success'},notice))),
   h('footer',null,'志愿与流程状态按账号保存；所有招生单位动作均为演练模拟'));
 }

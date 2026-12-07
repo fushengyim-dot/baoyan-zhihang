@@ -61,7 +61,7 @@ func TestTeacherXLSXMalformed(t *testing.T) {
 }
 
 func TestTeacherPlainTextFormats(t *testing.T) {
-	md := []byte("# 保研经验\n\n- 绩点 3.8\n- 六级 580\n")
+	md := []byte("# 升学经验\n\n- 绩点 3.8\n- 六级 580\n")
 	doc, err := (TeacherDocuments{}).ExtractDocument(context.Background(), "notes.md", md)
 	if err != nil || doc.Format != "md" || doc.PageCount != 1 || !strings.Contains(doc.Text, "六级 580") {
 		t.Fatalf("markdown: %#v %v", doc, err)

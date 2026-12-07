@@ -43,7 +43,7 @@ test('教师提问后渲染引用、技能与工具调用结果', async () => {
     if (path === '/api/v1/chat/sessions' && options.method === 'POST') return response({ id: 's-1', title: '教师对话' }, 201);
     if (path === '/api/v1/chat/sessions/s-1/messages' && options.method === 'POST') {
       return sseResponse([
-        { type: 'meta', meta: { citations: [{ chunk_id: 'c1', ordinal: 1, title: '推免政策汇编', excerpt: '成绩排名前 20% 需提交…' }], skills: ['志愿梯度引导'], tools: [{ tool: 'knowledge_search', status: 'success', detail: '1 条引用' }] } },
+        { type: 'meta', meta: { citations: [{ chunk_id: 'c1', ordinal: 1, title: '升学政策汇编', excerpt: '成绩排名前 20% 需提交…' }], skills: ['志愿梯度引导'], tools: [{ tool: 'knowledge_search', status: 'success', detail: '1 条引用' }] } },
         { type: 'delta', delta: '按政策，' },
         { type: 'delta', delta: '还需要提交排名证明。' },
         { type: 'done' },
@@ -64,9 +64,9 @@ test('教师提问后渲染引用、技能与工具调用结果', async () => {
   assert.match(rendered, /还需要提交排名证明/);
   assert.match(rendered, /本次使用的技能：志愿梯度引导/);
   assert.match(rendered, /knowledge_search.*成功/);
-  assert.match(rendered, /推免政策汇编/);
+  assert.match(rendered, /升学政策汇编/);
 
-  await act(async () => { button(view.root, '[1] 推免政策汇编').props.onClick(); await tick(); });
+  await act(async () => { button(view.root, '[1] 升学政策汇编').props.onClick(); await tick(); });
   assert.match(text(view), /排名证明原件/);
   await act(async () => view.unmount());
 });

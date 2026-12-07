@@ -15,7 +15,7 @@ const click=async(view,label)=>{
 };
 
 const documentFixture=(overrides={})=>({
- schema_version:2,title:'我的推免志愿',
+ schema_version:2,title:'我的志愿',
  qualification:{eligible:true,confirmed:true},acknowledged:true,
  personal_info:{basic:{name:'演示学生',institution:'北京交通大学',major:'计算机科学与技术'},study_work:{school:'北京交通大学'},enrollment:{student_id:'20260001'},contact:{phone:'13800000000',email:'student@example.edu.cn'},household:{province:'北京市'}},
  fee:{amount:100,paid:true,paid_at:'2026-12-05T02:26:59Z'},
@@ -111,7 +111,7 @@ test('筛选框按账号或院校过滤学生行',async()=>{
 
 test('没有学生演练数据时给出空态而不是空白表格',async()=>{
  const view=await render({overview:{summary:{students:0,qualification_confirmed:0,profile_complete:0,fee_paid:0,active_choices:0,pending_notices:0,accepted_admissions:0,choice_limit:3,generated_at:'2026-12-05T02:30:00Z'},students:[]}});
- assert.match(text(view),/还没有学生开始推免演练/);
+ assert.match(text(view),/还没有学生开始升学演练/);
  await act(async()=>view.unmount());
 });
 

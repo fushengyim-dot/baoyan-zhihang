@@ -229,7 +229,7 @@ type assistantContext struct {
 }
 
 func (c Chat) assistantContext(ctx context.Context) ([]string, assistantContext, repository.AssistantSkill) {
-	out := assistantContext{System: "你是保研资料检索助手。"}
+	out := assistantContext{System: "你是升学资料检索助手。"}
 	skills := []string{}
 	if prompt, err := c.Assistant.CurrentPrompt(ctx); err == nil && prompt.Body != "" {
 		out.System = prompt.Body

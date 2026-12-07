@@ -118,7 +118,7 @@ test('student situation page shows drill progress before legacy plans',async()=>
  let view;
  await act(async()=>{view=TestRenderer.create(React.createElement(TeacherVolunteerPlans));await tick()});
  const rendered=JSON.stringify(view.toJSON());
- assert.match(rendered,/推免演练进度/);
+ assert.match(rendered,/升学演练进度/);
  assert.match(rendered,/demo01/);
  assert.match(rendered,/1\/3/);
  assert.match(rendered,/2 条/);

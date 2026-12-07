@@ -118,7 +118,7 @@ export function LoginPage() {
 
   return h('main', { className: 'login-page' },
     h('section', { className: 'login-card', 'aria-label': mode === 'login' ? '登录' : '注册学生账号' },
-      h('p', { className: 'login-kicker' }, '保研智航'),
+      h('p', { className: 'login-kicker' }, 'Campus Claw'),
       h('h1', null, mode === 'login' ? '登录' : '注册学生账号'),
       h('p', { className: 'login-sub' }, mode === 'login'
         ? '学生和教师用同一个入口，登录后自动进入各自的工作区。'

@@ -203,7 +203,7 @@ export function TeacherChat() {
                     h('label', null, '提问', h('textarea', {
                       value: question, maxLength: 400, rows: 3, disabled: streaming || (!sessionID && !composing),
                       onChange: (event) => setQuestion(event.target.value),
-                      placeholder: '例如：今年推免材料里，成绩排名前 20% 的学生还需要准备哪些补充材料？',
+                      placeholder: '例如：今年升学材料里，成绩排名前 20% 的学生还需要准备哪些补充材料？',
                     })),
                     h('button', { type: 'submit', disabled: streaming || (!sessionID && !composing) || !question.trim() },
                       streaming ? '正在回答…' : '发送')),

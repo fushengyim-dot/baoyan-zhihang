@@ -15,7 +15,7 @@ import (
 func TestKnowledgeSearchAllowsStudentActor(t *testing.T) {
 	stub := &knowledgeStub{result: service.SearchResult{Mode: "keyword"}}
 	h := WithKnowledgeSearch(http.NotFoundHandler(), service.Accounts{Store: accountRoleStub{}}, stub, knowledgeReaderStub{chunks: map[string]repository.KnowledgeChunk{}}, service.KnowledgeRetrieval{})
-	r := httptest.NewRequest(http.MethodPost, "/api/v1/knowledge/search", strings.NewReader(`{"query":"推免","mode":"keyword","top_k":3}`))
+	r := httptest.NewRequest(http.MethodPost, "/api/v1/knowledge/search", strings.NewReader(`{"query":"升学","mode":"keyword","top_k":3}`))
 	r.Header.Set("Content-Type", "application/json")
 	r.AddCookie(&http.Cookie{Name: "n3_session", Value: "student-token"})
 	w := httptest.NewRecorder()
@@ -32,7 +32,7 @@ func TestKnowledgeSearchAllowsStudentActor(t *testing.T) {
 func TestKnowledgeSearchAllowsTeacherActor(t *testing.T) {
 	stub := &knowledgeStub{result: service.SearchResult{Mode: "keyword"}}
 	h := WithKnowledgeSearch(http.NotFoundHandler(), service.Accounts{Store: accountRoleStub{}}, stub, knowledgeReaderStub{chunks: map[string]repository.KnowledgeChunk{}}, service.KnowledgeRetrieval{})
-	r := httptest.NewRequest(http.MethodPost, "/api/v1/knowledge/search", strings.NewReader(`{"query":"推免","mode":"keyword","top_k":3}`))
+	r := httptest.NewRequest(http.MethodPost, "/api/v1/knowledge/search", strings.NewReader(`{"query":"升学","mode":"keyword","top_k":3}`))
 	r.Header.Set("Content-Type", "application/json")
 	r.AddCookie(&http.Cookie{Name: "n3_session", Value: "teacher-token"})
 	w := httptest.NewRecorder()
@@ -46,7 +46,7 @@ func TestKnowledgeSearchAllowsTeacherActor(t *testing.T) {
 func TestKnowledgeSearchRejectsAnonymous(t *testing.T) {
 	stub := &knowledgeStub{result: service.SearchResult{Mode: "keyword"}}
 	h := WithKnowledgeSearch(http.NotFoundHandler(), service.Accounts{Store: accountRoleStub{}}, stub, knowledgeReaderStub{chunks: map[string]repository.KnowledgeChunk{}}, service.KnowledgeRetrieval{})
-	r := httptest.NewRequest(http.MethodPost, "/api/v1/knowledge/search", strings.NewReader(`{"query":"推免","mode":"keyword","top_k":3}`))
+	r := httptest.NewRequest(http.MethodPost, "/api/v1/knowledge/search", strings.NewReader(`{"query":"升学","mode":"keyword","top_k":3}`))
 	r.Header.Set("Content-Type", "application/json")
 	w := httptest.NewRecorder()
 	h.ServeHTTP(w, r)

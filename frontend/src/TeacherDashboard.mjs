@@ -16,7 +16,7 @@ async function read(path){
 
 const summaryCards=[
  ['students','学生总数','已建立演练档案的学生'],
- ['qualification_confirmed','已确认推免资格','完成第 1 步'],
+ ['qualification_confirmed','已确认升学资格','完成第 1 步'],
  ['profile_complete','个人信息齐全','八项必填已填'],
  ['active_choices','占用志愿名额','上限每人 3 条'],
  ['pending_notices','待确认通知','复试与待录取合计'],
@@ -26,7 +26,7 @@ const summaryCards=[
 function timelineFor(doc){
  const accepted=doc.choices.some(choice=>choice.status==='admission_accepted');
  return [
-  ['确认推免资格',doc.qualification.confirmed],
+  ['确认升学资格',doc.qualification.confirmed],
   ['填报个人信息',!!doc.personal_info?.basic?.name],
   ['填报志愿',doc.choices.length>0],
   ['确认复试通知',doc.interview_notices.some(item=>item.status==='accepted')],
@@ -59,7 +59,7 @@ function Detail({row}){
  const current=doc.choices.filter(choice=>choiceIsActive(choice)||choice.status==='admission_accepted');
  const history=doc.choices.filter(choice=>!choiceIsActive(choice)&&choice.status!=='admission_accepted');
  const recent=[...doc.messages].slice(-5).reverse();
- return h('section',{className:'teacher-detail','aria-label':`${row.username} 的推免演练详情`},
+ return h('section',{className:'teacher-detail','aria-label':`${row.username} 的升学演练详情`},
   h('div',{className:'teacher-detail-heading'},h('h3',null,`${doc.personal_info?.basic?.name||'未填写姓名'} · ${row.username}`),
    h('p',{className:'meta'},`${doc.personal_info?.basic?.institution||'院校未填'} ${doc.personal_info?.basic?.major||''} · 档案第 ${row.version} 版 · 最近更新 ${scenarioTime(row.updated_at)} · 只读`)),
   h('ol',{className:'flow-timeline teacher-flow'},...timelineFor(doc).map(([label,done],index)=>h('li',{className:done?'done':'',key:label},h('span',null,index+1),h('strong',null,label),h('small',null,done?'已完成':'待办理')))),
@@ -114,14 +114,14 @@ export function TeacherDashboard(){
  const keyword=filter.trim().toLowerCase();
  const visible=keyword?rows.filter(row=>[row.username,row.name,row.institution,row.major].filter(Boolean).some(value=>String(value).toLowerCase().includes(keyword))):rows;
 
- const header=h('header',{className:'portal-header'},h('div',null,h('p',{className:'portal-kicker'},'教师工作区'),h('h1',null,'推免演练数据后台'),h('p',null,'汇总学生演练进度，查看单个学生的资格、志愿、通知与消息。只读，不代学生操作。'),who&&h(TeacherAccount,{username:who.username,role:who.role,onSignedOut:refresh})),h(TeacherNav,{active:'/teacher-dashboard'}));
+ const header=h('header',{className:'portal-header'},h('div',null,h('p',{className:'portal-kicker'},'教师工作区'),h('h1',null,'升学演练数据后台'),h('p',null,'汇总学生演练进度，查看单个学生的资格、志愿、通知与消息。只读，不代学生操作。'),who&&h(TeacherAccount,{username:who.username,role:who.role,onSignedOut:refresh})),h(TeacherNav,{active:'/teacher-dashboard'}));
 
  let body;
  if(state==='loading')body=h('p',{role:'status'},'正在读取学生演练数据…');
  else if(state==='login')body=h(LoginRequired,{note:'数据后台仅对教师账号开放；登录后自动加载学生演练汇总。'});
  else if(state==='forbidden')body=h('p',{role:'alert'},'该数据后台仅对教师开放，学生账号无法查看其他学生的演练数据。');
  else if(state==='error')body=h('p',{role:'alert'},'学生演练数据读取失败，请稍后重试。');
- else if(state==='empty')body=h('p',{className:'empty-state'},'还没有学生开始推免演练。学生完成资格确认后，这里会出现汇总。');
+ else if(state==='empty')body=h('p',{className:'empty-state'},'还没有学生开始升学演练。学生完成资格确认后，这里会出现汇总。');
  else body=h(React.Fragment,null,
   h('section',{className:'teacher-metrics','aria-label':'演练汇总'},...summaryCards.map(([key,label,hint])=>h('article',{key},h('span',null,label),h('strong',null,String(overview.summary[key]??0)),h('small',null,hint)))),
   h('p',{className:'data-note'},`演练情境时间：${scenarioTime(overview.summary.generated_at)} · 统计口径为每位学生最新一版演练文档，最多 50 人。`),
