@@ -11,7 +11,7 @@ const text = (view) => JSON.stringify(view.toJSON());
 const button = (root, label) => root.findAllByType('button').find((node) => node.children.includes(label));
 
 const items = [
-  { id: 'doc-1', title: '推免政策汇编', file_name: '2026推免.xlsx', format: 'xlsx', status: 'published', version: 2, institution: '示例大学', official_url: 'https://example.edu/zc', chunks: 7, chars: 8123, submitted_at: '2026-12-05 19:00' },
+  { id: 'doc-1', title: '升学政策汇编', file_name: '2026升学.xlsx', format: 'xlsx', status: 'published', version: 2, institution: '示例大学', official_url: 'https://example.edu/zc', chunks: 7, chars: 8123, submitted_at: '2026-12-05 19:00' },
   { id: 'doc-2', title: '复试流程说明', file_name: '复试.docx', format: 'docx', status: 'pending', version: 0, institution: '', official_url: '', chunks: 0, chars: 640, submitted_at: '2026-12-05 18:30' },
 ];
 
@@ -35,14 +35,14 @@ test('教师看到清单、块数与状态，并按状态筛选', async () => {
   let view;
   await act(async () => { view = TestRenderer.create(React.createElement(TeacherKnowledge)); await tick(); });
   const rendered = text(view);
-  assert.match(rendered, /推免政策汇编/);
+  assert.match(rendered, /升学政策汇编/);
   assert.match(rendered, /共 2 份资料/);
   assert.match(rendered, /合计 7 个知识块/);
   assert.match(rendered, /已发布/);
   assert.match(rendered, /待审核/);
 
   await act(async () => { button(view.root, '待审核').props.onClick(); });
-  assert.doesNotMatch(text(view), /推免政策汇编/);
+  assert.doesNotMatch(text(view), /升学政策汇编/);
   assert.match(text(view), /复试流程说明/);
   await act(async () => view.unmount());
 });

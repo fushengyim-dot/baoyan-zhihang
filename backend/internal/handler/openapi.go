@@ -9,7 +9,7 @@ import (
 const OpenAPIDocument = `{
   "openapi": "3.0.3",
   "info": {
-    "title": "保研智航 课程作业 API",
+    "title": "Campus Claw 课程作业 API",
     "version": "0.0.2",
     "description": "第1–10课交付接口；除健康检查与文档外都需要 Bearer 或同站会话 Cookie。"
   },
@@ -724,7 +724,7 @@ const OpenAPIDocument = `{
 }`
 
 const docsHTML = `<!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><title>API 文档 · 保研智航</title>
+<html lang="zh-CN"><head><meta charset="utf-8"><title>API 文档 · Campus Claw</title>
 <link rel="stylesheet" href="https://unpkg.com/swagger-ui-dist@5.17.14/swagger-ui.css">
 <style>body{margin:0;font-family:system-ui,sans-serif}#fallback{padding:1rem}#fallback a{color:#2f5bd7}</style>
 </head><body>

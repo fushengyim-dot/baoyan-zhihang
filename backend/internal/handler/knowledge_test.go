@@ -47,7 +47,7 @@ func (s *knowledgeStub) Search(_ context.Context, actor string, in service.Searc
 
 func TestKnowledgeSearchRequiresSessionAndUsesServerActor(t *testing.T) {
 	stub := &knowledgeStub{result: service.SearchResult{Mode: "keyword", Citations: []service.SearchCitation{{Ordinal: 1, ChunkID: "c1"}}}}
-	h := WithKnowledgeSearch(http.NotFoundHandler(), service.Accounts{Store: accountRoleStub{}}, stub, knowledgeReaderStub{chunks: map[string]repository.KnowledgeChunk{"c1": {ChunkID: "c1", DocumentID: "doc-1", Title: "招生简章", Text: "计算机学院推免要求", StartChar: 10, EndChar: 20}}}, service.KnowledgeRetrieval{})
+	h := WithKnowledgeSearch(http.NotFoundHandler(), service.Accounts{Store: accountRoleStub{}}, stub, knowledgeReaderStub{chunks: map[string]repository.KnowledgeChunk{"c1": {ChunkID: "c1", DocumentID: "doc-1", Title: "招生简章", Text: "计算机学院升学要求", StartChar: 10, EndChar: 20}}}, service.KnowledgeRetrieval{})
 	send := func(token, body string, extra ...string) *httptest.ResponseRecorder {
 		r := httptest.NewRequest(http.MethodPost, "/api/v1/knowledge/search", strings.NewReader(body))
 		r.Header.Set("Content-Type", "application/json")
@@ -89,7 +89,7 @@ func TestKnowledgeSearchRequiresSessionAndUsesServerActor(t *testing.T) {
 		h.ServeHTTP(w, r)
 		return w
 	}
-	if got := get("c1"); got.Code != http.StatusOK || !strings.Contains(got.Body.String(), "计算机学院推免要求") {
+	if got := get("c1"); got.Code != http.StatusOK || !strings.Contains(got.Body.String(), "计算机学院升学要求") {
 		t.Fatalf("chunk lookup status=%d body=%s", got.Code, got.Body.String())
 	}
 	if got := get("foreign"); got.Code != http.StatusNotFound {

@@ -31,7 +31,7 @@ test('student can submit and read a private choice through the account API',asyn
   throw new Error(`unexpected request: ${path}`);
  };
  let view;await act(async()=>{view=TestRenderer.create(React.createElement(VolunteerSimulation));await tick()});
- assert.equal(view.root.findAllByType('a').filter(link=>['信息检索','背景定位','推免志愿模拟'].includes(link.children[0])).length,3);
+ assert.equal(view.root.findAllByType('a').filter(link=>['信息检索','背景定位','志愿模拟'].includes(link.children[0])).length,3);
  assert.match(JSON.stringify(view.toJSON()),/演练环境，不连接学信网/);
  await act(async()=>button(view.root,'填报 / 添加志愿').props.onClick(formEvent));
  await act(async()=>{choiceForm(view.root).props.onSubmit(formEvent);await tick()});
@@ -103,7 +103,7 @@ test('page clears old account data and ignores a delayed document after visibili
  let view;
  try{
   await act(async()=>{view=TestRenderer.create(React.createElement(VolunteerSimulation));await tick()});
-  assert.match(JSON.stringify(view.toJSON()),/正在读取推免演练系统/);
+  assert.match(JSON.stringify(view.toJSON()),/正在读取升学演练系统/);
   await act(async()=>{visibilityHandler();await tick()});
   assert.match(JSON.stringify(view.toJSON()),/教师账号不能编辑学生志愿方案/);
   resolveOldDocument();

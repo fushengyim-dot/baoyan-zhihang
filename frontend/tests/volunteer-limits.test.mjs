@@ -15,7 +15,7 @@ const click=async(view,label)=>{
 };
 const completeInfo={basic:{name:'演示学生',institution:'北京交通大学',major:'计算机',grade:'4'},photo:{url:''},household:{province:'北京市',city:'北京市'},study_work:{school:'北京交通大学',major:'计算机',rank:'前10%'},enrollment:{student_id:'20260001',level:'本科',enrollment_year:2023},contact:{phone:'13800000000',email:'student@example.edu.cn'},military:{status:'未入伍'},other:{notes:''}};
 const choice=(id,institution='北京大学',status='waiting_interview')=>({id,province:'北京市',institution,level:'硕士',college:'计算机学院',program:'计算机技术',study_mode:'全日制',research_direction:'不区分研究方向',advisor:'不区分导师',status,submitted_at:'2026-09-21T09:00:00Z',unlock_at:'2099-09-23T09:00:00Z'});
-const documentFixture=()=>({schema_version:2,title:'我的推免志愿',qualification:{eligible:true,confirmed:false},acknowledged:false,personal_info:completeInfo,fee:{amount:100,paid:false,paid_at:''},choices:[],interview_notices:[],admission_notices:[],messages:[]});
+const documentFixture=()=>({schema_version:2,title:'我的志愿',qualification:{eligible:true,confirmed:false},acknowledged:false,personal_info:completeInfo,fee:{amount:100,paid:false,paid_at:''},choices:[],interview_notices:[],admission_notices:[],messages:[]});
 
 function mockFetch(document,handler){
  return async(path,options={})=>{
@@ -40,7 +40,7 @@ beforeEach(()=>{
 
 test('八个流程栏目逐栏都有实际内容，切换写入地址栏',async()=>{
  const view=await render();
- const cases=[['确认推免资格','六步流程'],['报名注意事项','我已阅读'],['填写个人信息','基本信息'],['网上交费','演练费用'],['我的志愿','单位名称'],['我的复试通知','复试通知'],['我的待录取通知','待录取通知'],['我的消息','系统消息']];
+ const cases=[['确认升学资格','六步流程'],['报名注意事项','我已阅读'],['填写个人信息','基本信息'],['网上交费','演练费用'],['我的志愿','单位名称'],['我的复试通知','复试通知'],['我的待录取通知','待录取通知'],['我的消息','系统消息']];
  for(const [step,expected] of cases){
   await click(view,step);
   assert.match(text(view),new RegExp(expected),`${step} has no content`);
@@ -98,7 +98,7 @@ test('接受待录取后资格页六步流程均已完成',async()=>{
  await act(async()=>view.unmount());
 });
 
-test('全页面使用推免情境时间，并区分即时演练与正式通知节奏',async()=>{
+test('全页面使用升学情境时间，并区分即时演练与正式通知节奏',async()=>{
  const doc=documentFixture();
  doc.fee={amount:100,paid:true,paid_at:'2026-12-05T02:26:59Z'};
  doc.choices=[{...choice('accepted','北京大学','admission_accepted'),submitted_at:'2026-12-05T02:14:00Z',unlock_at:''},{...choice('legacy','上海交通大学','closed'),submitted_at:'',unlock_at:''}];
@@ -106,7 +106,7 @@ test('全页面使用推免情境时间，并区分即时演练与正式通知�
  doc.admission_notices=[{id:'a1',choice_id:'accepted',institution:'北京大学',college:'计算机学院',program:'计算机技术',status:'accepted',created_at:'2026-12-05T02:28:34Z'}];
  doc.messages=[{id:'m1',text:'演练：北京大学已发出待录取通知',created_at:'2026-12-05T02:28:34Z'}];
  const view=await render(doc);
- assert.match(text(view),/2027年推免演练/);
+ assert.match(text(view),/2027年升学演练/);
  assert.match(text(view),/2026\/9\/24 · 待录取确认阶段/);
  await click(view,'我的志愿');
  assert.match(text(view),/旧档案补录/);

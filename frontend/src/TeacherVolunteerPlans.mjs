@@ -112,7 +112,7 @@ export function TeacherVolunteerPlans(){
  else if(state==='error')body=h('p',{role:'alert'},'学生方案、档案或操作记录读取失败，请稍后重试。');
  else body=h(React.Fragment,null,
   h('section',{className:'teacher-drill'},
-   h('h2',null,'推免演练进度'),
+   h('h2',null,'升学演练进度'),
    h('p',{className:'meta'},'按每位学生最新一版演练文档统计：资格、个人信息、占用志愿名额、待确认通知与当前阶段。只读，不代学生操作。'),
    drill.length
     ?h('div',{className:'table-scroll'},h('table',{className:'teacher-table'},
@@ -141,6 +141,6 @@ export function TeacherVolunteerPlans(){
    studentHistory[item.student_id]?.items&&h('ol',{className:'student-history'},...studentHistory[item.student_id].items.map((event,index)=>h('li',{key:`${event.record_id||event.idempotency_key||'search'}-${event.event_type}-${index}`},`${eventDescription(event)} · ${event.created_at||'时间未记录'}`))),
    h('ol',null,...(item.plan?.choices||[]).map((choice,index)=>h('li',{key:index},`${choice.institution}${choice.college?` · ${choice.college}`:''} · ${choice.program}`)))))):h('p',null,'暂时没有已保存的学生方案。')),
   h('section',{className:'teacher-interactions'},h('h2',null,'最近的学生操作记录'),h('p',{className:'meta'},'最多显示最近100条；保存档案、生成定位和保存方案记录版本，登录学生直接检索记录时间与本页结果条数。不保存档案正文、检索词或筛选内容；账号删除时一并删除记录。'),events.length?h('ol',null,...events.map((event,index)=>h('li',{key:`${event.record_id||'search'}-${event.event_type}-${index}`},h('strong',null,eventDescription(event)),h('p',null,`学生账号：${event.student_id}`),h('time',null,String(event.created_at||'时间未记录'))))):h('p',null,'暂时没有学生操作记录。')));
- if(state==='empty')body=h(React.Fragment,null,h('section',{className:'teacher-drill'},h('h2',null,'推免演练进度'),h('p',null,'暂时没有学生建立演练档案。'),h('p',null,h('a',{href:'/teacher-dashboard'},'去数据后台查看详情 →'))),h('section',{className:'teacher-positioning'},h('h2',null,'学生背景与定位依据'),h('p',null,'暂时没有已提交的学生档案。')),h('section',null,h('h2',null,'最近保存的志愿方案'),h('p',null,'暂时没有已保存的学生方案。')),h('section',{className:'teacher-interactions'},h('h2',null,'最近的学生操作记录'),h('p',null,'暂时没有学生操作记录。')));
+ if(state==='empty')body=h(React.Fragment,null,h('section',{className:'teacher-drill'},h('h2',null,'升学演练进度'),h('p',null,'暂时没有学生建立演练档案。'),h('p',null,h('a',{href:'/teacher-dashboard'},'去数据后台查看详情 →'))),h('section',{className:'teacher-positioning'},h('h2',null,'学生背景与定位依据'),h('p',null,'暂时没有已提交的学生档案。')),h('section',null,h('h2',null,'最近保存的志愿方案'),h('p',null,'暂时没有已保存的学生方案。')),h('section',{className:'teacher-interactions'},h('h2',null,'最近的学生操作记录'),h('p',null,'暂时没有学生操作记录。')));
  return h('main',{className:'portal'},h('header',{className:'portal-header'},h('div',null,h('p',{className:'portal-kicker'},'教师工作区'),h('h1',null,'学生情况'),h('p',null,'查看学生提交的背景、定位依据、志愿方案和相关操作记录。')),h(TeacherNav,{active:'/teacher-students'})),body,h('p',{className:'data-note'},'操作记录不保存档案正文、检索词或筛选内容；真实去向数据库覆盖分析、来源核验和冲稳保校准仍待后续数据与规则接入。'));
 }

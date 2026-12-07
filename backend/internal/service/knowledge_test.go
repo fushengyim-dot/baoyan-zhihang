@@ -94,7 +94,7 @@ func (f *fakeEmbedder) Embed(_ context.Context, _ string, private bool) ([]float
 
 func retrievalFixture() (KnowledgeRetrieval, *fakeChunkStore, *fakeVectorStore, *fakeEmbedder) {
 	chunks := &fakeChunkStore{chunks: map[string]repository.KnowledgeChunk{
-		"kw-1":  {ChunkID: "kw-1", DocumentID: "doc-1", Sequence: 1, Title: "招生简章", Text: "计算机学院推免要求", IndexStatus: repository.ChunkStatusReady},
+		"kw-1":  {ChunkID: "kw-1", DocumentID: "doc-1", Sequence: 1, Title: "招生简章", Text: "计算机学院升学要求", IndexStatus: repository.ChunkStatusReady},
 		"vec-1": {ChunkID: "vec-1", DocumentID: "doc-2", Sequence: 2, Title: "项目说明", Text: "人工智能方向项目", IndexStatus: repository.ChunkStatusReady},
 	}}
 	vectors := &fakeVectorStore{ready: true, hits: []repository.VectorHit{{ChunkID: "vec-1", Score: 0.82}}}
@@ -105,7 +105,7 @@ func retrievalFixture() (KnowledgeRetrieval, *fakeChunkStore, *fakeVectorStore, 
 
 func TestKeywordSearchNeverEmbedsTheQuery(t *testing.T) {
 	r, _, _, embedder := retrievalFixture()
-	result, err := r.Search(context.Background(), "student-1", SearchInput{Query: "计算机推免", Mode: RetrievalModeKeyword, TopK: 4})
+	result, err := r.Search(context.Background(), "student-1", SearchInput{Query: "计算机升学", Mode: RetrievalModeKeyword, TopK: 4})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -200,7 +200,7 @@ func TestNoEvidenceProducesEmptyCitationsWithoutEmbedding(t *testing.T) {
 }
 
 func TestIndexerKeepsTextWhenEmbeddingFails(t *testing.T) {
-	doc := repository.KnowledgeDocument{ID: "doc-9", Revision: 1, Title: "招生说明", Text: strings.Repeat("计算机学院接收推免生。", 100)}
+	doc := repository.KnowledgeDocument{ID: "doc-9", Revision: 1, Title: "招生说明", Text: strings.Repeat("计算机学院接收升学生。", 100)}
 	store := &indexStore{}
 	vectors := &fakeVectorStore{ready: true}
 	idx := KnowledgeIndex{Source: staticSource{doc}, Chunks: store, Vectors: vectors, Embedder: &fakeEmbedder{fail: true}, Model: "course-embedding", EmbedEnabled: true}
@@ -224,7 +224,7 @@ func TestIndexerKeepsTextWhenEmbeddingFails(t *testing.T) {
 }
 
 func TestIndexerWritesPointsForEveryChunk(t *testing.T) {
-	doc := repository.KnowledgeDocument{ID: "doc-10", Revision: 2, Title: "招生说明", Text: strings.Repeat("接收推免生并组织面试。", 80)}
+	doc := repository.KnowledgeDocument{ID: "doc-10", Revision: 2, Title: "招生说明", Text: strings.Repeat("接收升学生并组织面试。", 80)}
 	store := &indexStore{}
 	vectors := &fakeVectorStore{ready: true}
 	idx := KnowledgeIndex{Source: staticSource{doc}, Chunks: store, Vectors: vectors, Embedder: &fakeEmbedder{}, Model: "course-embedding", EmbedEnabled: true}

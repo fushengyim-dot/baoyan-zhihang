@@ -153,7 +153,7 @@ type volunteerSimulationStore interface {
 
 func defaultVolunteerSimulation() VolunteerSimulationDocument {
 	return VolunteerSimulationDocument{
-		SchemaVersion: 2, Title: "我的推免志愿",
+		SchemaVersion: 2, Title: "我的志愿",
 		Qualification: QualificationInfo{Eligible: true},
 		Fee:           FeeInfo{Amount: 100}, Choices: []SimulationChoice{},
 		InterviewNotices: []SimulationNotice{}, AdmissionNotices: []SimulationNotice{}, Messages: []SimulationMessage{},
@@ -202,7 +202,7 @@ func normalizeVolunteerSimulation(raw []byte) (VolunteerSimulationDocument, erro
 	}
 	doc.SchemaVersion = 2
 	if doc.Title == "" {
-		doc.Title = "我的推免志愿"
+		doc.Title = "我的志愿"
 	}
 	if !doc.Qualification.Eligible {
 		doc.Qualification.Eligible = true
@@ -372,7 +372,7 @@ func (n N3) ApplyVolunteerSimulationAction(ctx context.Context, owner, key strin
 		switch action.Action {
 		case "confirm_qualification":
 			if !doc.Qualification.Eligible {
-				return nil, simulationConflict("qualification_unavailable", "当前账号没有可确认的推免资格")
+				return nil, simulationConflict("qualification_unavailable", "当前账号没有可确认的升学资格")
 			}
 			doc.Qualification.Confirmed = true
 		case "acknowledge":

@@ -4,7 +4,7 @@ const h=React.createElement;
 const areas=[
  ['information','/information','信息检索'],
  ['positioning','/positioning','背景定位'],
- ['simulation','/simulation','推免志愿模拟'],
+ ['simulation','/simulation','志愿模拟'],
 ];
 
 export function StudentNav({active}){

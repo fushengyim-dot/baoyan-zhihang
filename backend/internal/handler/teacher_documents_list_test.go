@@ -70,7 +70,7 @@ func TestTeacherDocumentsListRoleBoundary(t *testing.T) {
 // 教师看到的是自己的清单：状态、机构、块数都要带出来，正文不出现在列表里。
 func TestTeacherDocumentsListReturnsSummaries(t *testing.T) {
 	stub := &reviewListStub{items: []repository.DocumentSummary{{
-		ID: "doc-1", Title: "推免政策汇编", FileName: "2026推免.xlsx", Format: "xlsx",
+		ID: "doc-1", Title: "升学政策汇编", FileName: "2026升学.xlsx", Format: "xlsx",
 		Status: "published", Version: 3, Institution: "示例大学", OfficialURL: "https://example.edu/zc",
 		Chunks: 7, Chars: 8123, SubmittedAt: "2026-12-05 19:00",
 	}}}
@@ -82,7 +82,7 @@ func TestTeacherDocumentsListReturnsSummaries(t *testing.T) {
 		t.Fatalf("期望 200，实际 %d，响应 %s", w.Code, w.Body.String())
 	}
 	body := w.Body.String()
-	for _, want := range []string{`"items"`, `"doc-1"`, `"published"`, `"chunks":7`, `"chars":8123`, "推免政策汇编"} {
+	for _, want := range []string{`"items"`, `"doc-1"`, `"published"`, `"chunks":7`, `"chars":8123`, "升学政策汇编"} {
 		if !strings.Contains(body, want) {
 			t.Fatalf("响应缺少 %s：%s", want, body)
 		}
