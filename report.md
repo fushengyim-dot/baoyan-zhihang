@@ -59,7 +59,7 @@ Campus Claw面向准备升学的本科生，解决三件事：院校与项目信
 ## 5 门禁与演示（20 分）
 
 - **验证命令**：`make check` 跑九项（配置三处一致、密钥零命中、架构约束、变异检查、后端测试、`go vet`、MCP 服务测试、前端测试、前端构建），末行 `RESULT=PASSED`；全新 clone 后直接跑即可，缺前端依赖时会自动 `npm ci`。`make check-security` 跑密钥历史扫描（`secret boundary check: PASS`）、六项变异检查（`all mutation checks passed`）与前端依赖审计（`found 0 vulnerabilities`）。演示账号密码按设计公示在登录页，不计入密钥扫描，这一点写在 `scripts/check_secrets.py` 的注释里。CI 侧 `gate` 与 `verify` 双绿才可合并，分支保护对管理员同样生效，未开 PR 的直推被服务端拒绝，原文在 `reports/gate-ci.md`；红灯先拦住的证据是 PR #4 首次 `gate` fail、PR 状态 `BLOCKED`，实现转绿后才合并。
-- **演示录屏**（3 分钟以内，开头一段介绍，旁白解说，等待长的环节可快进）：登录系统走核心功能——学生 `demo01` 走信息检索（院校库进单校看院系与核验日期、直接检索输入问题看结果）、志愿模拟八环节（资格、个人信息、志愿与 48 小时锁定、复试通知、待录取通知）；教师 `demo02` 看数据后台汇总与学生演练详情。门禁双绿、权限边界 403、审核记录等证据见第 3、4、5 节的截图与 `reports/` 目录，录屏里出现的每个页面都能在本报告里找到对应小节。
+- **演示录屏**（3 分钟以内，开头一段介绍，旁白解说、中文字幕，等待长的环节可快进）：先按本节「验证命令」依次跑一遍并展示结果——`make check` 末行 `RESULT=PASSED`、退出码零，`make check-security` 输出 `secret boundary check: PASS` 与 `found 0 vulnerabilities`，再单跑权限边界用例 `TestKnowledgeSearchAllowsStudentActor` 见 PASS，最后确认合并前门禁两个作业通过；随后登录系统走核心功能——学生 `demo01` 走信息检索（院校库进单校看院系与核验日期、直接检索输入问题看结果）、志愿模拟八环节（资格、个人信息、志愿与 48 小时锁定、复试通知、待录取通知）；教师 `demo02` 看数据后台汇总与学生演练详情。门禁双绿、权限边界 403、审核记录等证据见第 3、4、5 节的截图与 `reports/` 目录，录屏里出现的每个页面都能在本报告里找到对应小节。
 - **演示环境**：公网 <https://118.178.176.32.sslip.io/>，`/login` 为统一登录入口，`/health` 返回 MySQL 与 Qdrant 均 `up`；HTTPS 证书由 Let's Encrypt 签发并自动续期。
 
 ## 6 复盘（不计分 · 仍要写）
