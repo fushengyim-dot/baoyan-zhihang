@@ -18,10 +18,10 @@ Campus Claw面向准备升学的本科生，解决三件事：院校与项目信
 本组全部代码、规约与文档均由 AI 生成，这是课程默认做法，一句带过。代码与规约之外的 AI 产出逐项列全：
 
 - 规则文件：`AGENTS.md`、`docs/code-review/checklist.md`——内容：七类核查问题与检查手段、七个评审维度、提交与断言约定
-- 规约与变更：`openspec/specs/`（7 份长期基线）与 `openspec/changes/archive/`（A/B/C 三批归档）——内容：每条 Requirement 的可验收场景、失败路径与证据口径
-- 评审与红灯记录：`reports/review-01.md`～`review-07.md`、`red-02.md`～`red-07.md`——内容：AI 自审的问题清单、改前改后的原始测试输出
+- 规约与变更：`openspec/specs/`（7 份长期基线）与 `openspec/changes/archive/`（29 份变更归档）——内容：每条 Requirement 的可验收场景、失败路径与证据口径
+- 评审与红灯记录：`reports/review-01.md`～`review-07.md`、`red-02.md`、`red-03.md`、`red-06.md`、`red-07.md`——内容：AI 自审的问题清单、改前改后的原始测试输出
 - 高风险三查记录：`reports/risk-concurrency.md`、`risk-transaction.md`、`risk-authz.md`——内容：用例设计、判据与结果
-- 压测与告警记录：`reports/bench.md`、`alert-rule.md`——内容：20 VUs × 20 秒检索压测、P95 与告警阈值
+- 压测与告警记录：`reports/bench.md`、`alert-rule.md`——内容：200 VUs × 10s 检索压测（P95 315→189 ms）、告警阈值
 - 验证命令编排：`scripts/check_all.sh`、`Makefile` 的 `make check` / `make check-security`——内容：九项检查，容器与本机共用一份清单
 - 流程门禁：`scripts/check_flow.py` 与单测——内容：四件套齐全、tasks 勾选、reports 引用是否悬空；`observe` 只报告不阻塞，`strict` 缺件退出 1
 - 使用 Harness：豆包（网页版 Agent 模式）；七类核查问题与检查手段如下：
